@@ -14,27 +14,27 @@ enum class WKind(
     val previewW: Int, val previewH: Int,
 ) {
     FULL("Αναλυτικό", "Όλα για σήμερα και οι γιορτές και τα γενέθλια των επαφών σου",
-        setOf(Opt.ICON, Opt.SAINT, Opt.NAMES, Opt.FAST, Opt.SKY, Opt.NAMEDAYS, Opt.BIRTHDAYS, Opt.AGE, Opt.DAYS, Opt.NEXT),
+        setOf(Opt.DATE, Opt.ICON, Opt.SAINT, Opt.NAMES, Opt.FAST, Opt.SKY, Opt.NAMEDAYS, Opt.BIRTHDAYS, Opt.AGE, Opt.DAYS, Opt.NEXT),
         WOptions(sky = true, days = 365), 330, 245),
-    PEOPLE("Επαφές", "Γιορτές και γενέθλια των επαφών σου", setOf(Opt.NAMEDAYS, Opt.BIRTHDAYS, Opt.AGE, Opt.DAYS),
-        WOptions(days = 365), 330, 180),
+    PEOPLE("Επαφές", "Γιορτές και γενέθλια των επαφών σου", setOf(Opt.DATE, Opt.FAST, Opt.NAMEDAYS, Opt.BIRTHDAYS, Opt.AGE, Opt.DAYS),
+        WOptions(days = 365, date = false, fast = false), 330, 180),
     FULL_SMALL("Αναλυτικό μικρό", "Ο άγιος με την εικόνα του και οι γιορτές και τα γενέθλια των επαφών σου, σε 4×2",
-        setOf(Opt.ICON, Opt.SAINT, Opt.NAMES, Opt.NAMEDAYS, Opt.BIRTHDAYS, Opt.AGE, Opt.DAYS),
-        WOptions(days = 365), 330, 130),
+        setOf(Opt.DATE, Opt.ICON, Opt.SAINT, Opt.NAMES, Opt.FAST, Opt.NAMEDAYS, Opt.BIRTHDAYS, Opt.AGE, Opt.DAYS),
+        WOptions(days = 365, fast = false), 330, 130),
     FULL_SQUARE("Άγιος 2×2", "Η εικόνα του αγίου της ημέρας με την ημερομηνία και τα ονόματα",
-        setOf(Opt.ICON, Opt.NAMES), WOptions(days = 365, frame = false), 170, 170),
+        setOf(Opt.DATE, Opt.ICON, Opt.NAMES, Opt.FAST), WOptions(days = 365, frame = false, fast = false), 170, 170),
     FULL_LARGE("Αναλυτικό μεγάλο", "Μεγάλη εικόνα του αγίου, όλα για σήμερα και οι γιορτές και τα γενέθλια των επαφών σου (4×4)",
-        setOf(Opt.ICON, Opt.NAMES, Opt.FAST, Opt.SKY, Opt.NAMEDAYS, Opt.BIRTHDAYS, Opt.AGE, Opt.DAYS, Opt.NEXT),
+        setOf(Opt.DATE, Opt.ICON, Opt.NAMES, Opt.FAST, Opt.SKY, Opt.NAMEDAYS, Opt.BIRTHDAYS, Opt.AGE, Opt.DAYS, Opt.NEXT),
         WOptions(sky = true, days = 365), 330, 345),
     PEOPLE_SQUARE("Επαφές 2×2", "Γιορτές και γενέθλια των επαφών σου, σε τετράγωνο",
-        setOf(Opt.NAMEDAYS, Opt.BIRTHDAYS, Opt.AGE, Opt.DAYS), WOptions(days = 365), 170, 170),
+        setOf(Opt.DATE, Opt.FAST, Opt.NAMEDAYS, Opt.BIRTHDAYS, Opt.AGE, Opt.DAYS), WOptions(days = 365, date = false, fast = false), 170, 170),
     PEOPLE_SMALL("Επαφές μικρό", "Γιορτές και γενέθλια των επαφών σου, σε μία λωρίδα (4×1)",
-        setOf(Opt.NAMEDAYS, Opt.BIRTHDAYS, Opt.AGE, Opt.DAYS),
-        WOptions(days = 365), 330, 70),
+        setOf(Opt.DATE, Opt.FAST, Opt.NAMEDAYS, Opt.BIRTHDAYS, Opt.AGE, Opt.DAYS),
+        WOptions(days = 365, date = false, fast = false), 330, 70),
 }
 
 enum class Opt(val label: String) {
-    ICON("Εικόνα του αγίου"), SAINT("Άγιος της ημέρας"), NAMES("Ονόματα που γιορτάζουν"), FAST("Νηστεία"),
+    DATE("Ημερομηνία"), ICON("Εικόνα του αγίου"), SAINT("Άγιος της ημέρας"), NAMES("Ονόματα που γιορτάζουν"), FAST("Νηστεία"),
     SKY("Ήλιος και σελήνη"), NAMEDAYS("Γιορτές επαφών"), BIRTHDAYS("Γενέθλια επαφών"), AGE("Ηλικία στα γενέθλια"),
     DAYS("Πόσο μπροστά"), NEXT("Επόμενη μεγάλη γιορτή"),
 }
@@ -73,6 +73,8 @@ data class WOptions(
     val tone: TextTone = TextTone.AUTO,
     /** Text size: 0.85, 1 or 1.2 */
     val text: Float = 1f,
+    /** Today's date at the top. */
+    val date: Boolean = true,
 ) {
     /** Light letters? (dark or see-through background) */
     val lightText: Boolean get() = when (tone) {
@@ -83,7 +85,7 @@ data class WOptions(
 
     fun json(): String = JSONObject().put("icon", icon).put("saint", saint).put("names", names).put("fast", fast).put("sky", sky)
         .put("nameDays", nameDays).put("birthdays", birthdays).put("age", age).put("next", next).put("days", days)
-        .put("bg", bg).put("opacity", opacity).put("frame", frame).put("tone", tone.name).put("text", text.toDouble()).put("v", 2).toString()
+        .put("bg", bg).put("opacity", opacity).put("frame", frame).put("tone", tone.name).put("text", text.toDouble()).put("date", date).put("v", 2).toString()
 
     companion object {
         fun luminance(rgb: Int): Double {
@@ -103,6 +105,7 @@ data class WOptions(
                 o.optBoolean("frame", if (old != null) old != WStyle.CLEAR else d.frame),
                 runCatching { TextTone.valueOf(o.getString("tone")) }.getOrDefault(d.tone),
                 o.optDouble("text", d.text.toDouble()).toFloat(),
+                o.optBoolean("date", d.date),
             )
         }.getOrDefault(d)
     }

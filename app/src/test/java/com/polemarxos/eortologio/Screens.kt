@@ -135,6 +135,10 @@ class Screens {
             "full-light" to (WKind.FULL to WKind.FULL.defaults.copy(bg = 0xFBF3E2)),
             "full-clear-big" to (WKind.FULL to WKind.FULL.defaults.copy(bg = 0x000000, opacity = 35, frame = false, text = 1.2f)),
             "people-blue-birthdays" to (WKind.PEOPLE to WKind.PEOPLE.defaults.copy(bg = 0x1D3A5C, nameDays = false)),
+            "people-date-fast" to (WKind.PEOPLE to WKind.PEOPLE.defaults.copy(date = true, fast = true)),
+            "people_square-date-fast" to (WKind.PEOPLE_SQUARE to WKind.PEOPLE_SQUARE.defaults.copy(date = true, fast = true)),
+            "full_square-fast" to (WKind.FULL_SQUARE to WKind.FULL_SQUARE.defaults.copy(fast = true)),
+            "full_small-nodate-fast" to (WKind.FULL_SMALL to WKind.FULL_SMALL.defaults.copy(date = false, fast = true)),
             "people-white-half" to (WKind.PEOPLE to WKind.PEOPLE.defaults.copy(bg = 0xFFFFFF, opacity = 70, text = 0.85f)),
         )
         for ((name, kv) in variants) {

@@ -11,6 +11,7 @@ import com.polemarxos.eortologio.store.Prefs
 import com.polemarxos.eortologio.store.SaintImages
 import com.polemarxos.eortologio.store.ThemeMode
 import com.polemarxos.eortologio.widget.WKind
+import com.polemarxos.eortologio.widget.Opt
 import com.polemarxos.eortologio.widget.WOptions
 import com.polemarxos.eortologio.widget.WidgetStore
 import com.polemarxos.eortologio.widget.Widgets
@@ -77,6 +78,17 @@ class FeaturesTest {
         for (i in 0 until f.count) f.getViewAt(i)
         // the home-screen version of every list widget builds without error
         for (k in WKind.entries) Widgets.render(app, k, k.defaults, LocalDate.now(), id = 42)
+        // every widget can show or hide the date and the fasting
+        for (k in WKind.entries) {
+            assertTrue(k.name, Opt.DATE in k.options && Opt.FAST in k.options)
+            for (d in listOf(true, false)) for (f in listOf(true, false)) {
+                Widgets.render(app, k, k.defaults.copy(date = d, fast = f), LocalDate.now(), id = 42)
+                Widgets.render(app, k, k.defaults.copy(date = d, fast = f), LocalDate.now(), people = emptyList())
+            }
+        }
+        val o = WKind.PEOPLE.defaults.copy(date = true, fast = true)
+        assertEquals(o, WOptions.parse(o.json(), WKind.PEOPLE.defaults))
+        assertEquals(false, WOptions.parse("{\"v\":2}", WKind.PEOPLE.defaults).date)
     }
 
     @Test fun backupRoundTrip() {

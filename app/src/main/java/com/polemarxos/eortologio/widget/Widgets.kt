@@ -140,6 +140,13 @@ object Widgets {
         val all by lazy { people ?: ContactsRepo.people(context) }
         fun events(days: Int, nameDays: Boolean, birthdays: Boolean) = Events.upcoming(cal, all, today, days)
             .filter { (nameDays && it.kind == EventKind.NAMEDAY) || (birthdays && it.kind == EventKind.BIRTHDAY) }
+        val fastText = "Νηστεία: " + day.fast.label
+        // The date row also holds the ⚙, so with no date it stays as an empty row (except over a picture)
+        fun date(s: String, size: Float, color: Int, keepRow: Boolean) {
+            if (o.date) text(R.id.w_date, s, size, color)
+            else if (keepRow) { v.setViewVisibility(R.id.w_date, View.VISIBLE); v.setTextViewText(R.id.w_date, "") }
+            else v.setViewVisibility(R.id.w_date, View.GONE)
+        }
         val namesText = if (day.names.isEmpty()) "Δεν γιορτάζει κάποιο όνομα" else day.names.joinToString(", ")
 
         when (kind) {
@@ -151,15 +158,16 @@ object Widgets {
                 // letters over a picture are always light
                 val (acc, txt) = if (pic != null) 0xFFF5D78A.toInt() to 0xFFFFFFFF.toInt() else c.accent to c.text
                 v.setInt(R.id.w_settings, "setColorFilter", txt)
-                text(R.id.w_date, Fmt.dayName(today.dayOfWeek) + " " + Fmt.short(today) + (day.holiday?.let { " · $it" } ?: ""), 11f, acc)
+                date(Fmt.dayName(today.dayOfWeek) + " " + Fmt.short(today) + (day.holiday?.let { " · $it" } ?: ""), 11f, acc, false)
                 text(R.id.w_names, if (o.names && day.names.isNotEmpty()) day.names.joinToString(", ") else day.title, 14f, txt)
+                text(R.id.w_fast, if (o.fast) fastText else null, 11f, if (pic != null) 0xFFF0E6D0.toInt() else c.sub)
             }
             WKind.FULL, WKind.FULL_LARGE -> {
                 val large = kind == WKind.FULL_LARGE
-                text(R.id.w_date, Fmt.long(today) + (day.holiday?.let { " · $it" } ?: ""), 13f, c.accent)
+                date(Fmt.long(today) + (day.holiday?.let { " · $it" } ?: ""), 13f, c.accent, !large)
                 text(R.id.w_title, if (o.saint) day.saints.joinToString(" · ") { it.title } else null, 14f, c.text)
                 text(R.id.w_names, if (o.names) "Γιορτάζουν: $namesText" else null, 13f, c.text)
-                text(R.id.w_fast, if (o.fast) "Νηστεία: " + day.fast.label else null, 12f, c.sub)
+                text(R.id.w_fast, if (o.fast) fastText else null, 12f, c.sub)
                 val sky = if (o.sky) {
                     val sun = Astro.sun(today, Cities.byName(Prefs(context).city))
                     val moon = Astro.moonPhase(today)
@@ -174,7 +182,8 @@ object Widgets {
                     // date and saint sit on the picture: light letters and a shade, or plain text without a picture
                     v.setViewVisibility(R.id.w_shade, if (icon != null) View.VISIBLE else View.GONE)
                     if (icon != null) {
-                        v.setTextColor(R.id.w_date, 0xFFF5D78A.toInt()); v.setTextColor(R.id.w_title, 0xFFFFFFFF.toInt())
+                        if (o.date) v.setTextColor(R.id.w_date, 0xFFF5D78A.toInt())
+                        v.setTextColor(R.id.w_title, 0xFFFFFFFF.toInt())
                         v.setInt(R.id.w_settings, "setColorFilter", 0xFFFFFFFF.toInt())
                     }
                     if (!o.saint) text(R.id.w_title, day.title, 15f, if (icon != null) 0xFFFFFFFF.toInt() else c.text)
@@ -195,9 +204,10 @@ object Widgets {
                 }
             }
             WKind.FULL_SMALL -> {
-                text(R.id.w_date, Fmt.long(today) + (day.holiday?.let { " · $it" } ?: ""), 12f, c.accent)
+                date(Fmt.long(today) + (day.holiday?.let { " · $it" } ?: ""), 12f, c.accent, true)
                 text(R.id.w_title, if (o.saint) day.title else null, 13f, c.text)
                 text(R.id.w_names, if (o.names) "Γιορτάζουν: $namesText" else null, 12f, c.text)
+                text(R.id.w_fast, if (o.fast) fastText else null, 11f, c.sub)
                 val icon = if (o.icon) day.saints.firstOrNull()?.let { SaintImages.cached(context, it.key, 240) }?.let { small(it) } else null
                 if (icon != null) { v.setImageViewBitmap(R.id.w_icon, icon); v.setViewVisibility(R.id.w_icon, View.VISIBLE) }
                 else v.setViewVisibility(R.id.w_icon, View.GONE)
@@ -213,8 +223,10 @@ object Widgets {
             WKind.PEOPLE, WKind.PEOPLE_SMALL, WKind.PEOPLE_SQUARE -> {
                 val (nd, bd) = listKinds(kind, o)
                 val title = if (kind == WKind.PEOPLE_SQUARE) (if (nd && bd) "Επαφές" else if (bd) "Γενέθλια" else "Γιορτές")
-                    else (if (nd && bd) "Γιορτές και γενέθλια" else if (bd) "Γενέθλια" else "Γιορτές επαφών") + if (o.days >= 365) " · όλο το έτος" else ""
-                text(R.id.w_date, title, if (kind == WKind.PEOPLE_SMALL) 11f else 13f, c.accent)
+                    else (if (nd && bd) "Γιορτές και γενέθλια" else if (bd) "Γενέθλια" else "Γιορτές επαφών") + if (o.days >= 365 && !o.date) " · όλο το έτος" else ""
+                val head = if (!o.date) title else (if (kind == WKind.PEOPLE) Fmt.dayName(today.dayOfWeek) + " " + Fmt.short(today) else Fmt.dayShort(today)) + " · " + title
+                text(R.id.w_date, head, if (kind == WKind.PEOPLE_SMALL) 11f else if (kind == WKind.PEOPLE_SQUARE) 12f else 13f, c.accent)
+                text(R.id.w_fast, if (o.fast) fastText else null, if (kind == WKind.PEOPLE) 12f else 11f, c.sub)
                 if (!preview) list(context, v, id, if (ContactsRepo.allowed(context) || Prefs(context).manual.isNotEmpty())
                     empty(nd, bd, o.days) else "Άνοιξε την εφαρμογή για να επιτρέψεις την πρόσβαση στις επαφές", c, o)
                 else {

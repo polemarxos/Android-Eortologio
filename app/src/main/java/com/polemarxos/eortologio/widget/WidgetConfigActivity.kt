@@ -170,14 +170,14 @@ fun WidgetConfigScreen(kind: WKind, start: WOptions, people: List<Person>? = nul
                 for (opt in toggles) {
                     val value = when (opt) {
                         Opt.ICON -> o.icon; Opt.SAINT -> o.saint; Opt.NAMES -> o.names; Opt.FAST -> o.fast; Opt.SKY -> o.sky
-                        Opt.NAMEDAYS -> o.nameDays; Opt.BIRTHDAYS -> o.birthdays; Opt.AGE -> o.age; Opt.NEXT -> o.next
+                        Opt.NAMEDAYS -> o.nameDays; Opt.BIRTHDAYS -> o.birthdays; Opt.AGE -> o.age; Opt.NEXT -> o.next; Opt.DATE -> o.date
                         else -> false
                     }
                     fun set(v: Boolean) {
                         o = when (opt) {
                             Opt.ICON -> o.copy(icon = v); Opt.SAINT -> o.copy(saint = v); Opt.NAMES -> o.copy(names = v)
                             Opt.FAST -> o.copy(fast = v); Opt.SKY -> o.copy(sky = v); Opt.NAMEDAYS -> o.copy(nameDays = v)
-                            Opt.BIRTHDAYS -> o.copy(birthdays = v); Opt.AGE -> o.copy(age = v); Opt.NEXT -> o.copy(next = v)
+                            Opt.BIRTHDAYS -> o.copy(birthdays = v); Opt.AGE -> o.copy(age = v); Opt.NEXT -> o.copy(next = v); Opt.DATE -> o.copy(date = v)
                             else -> o
                         }
                     }
