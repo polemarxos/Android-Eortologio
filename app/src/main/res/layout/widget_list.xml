@@ -3,5 +3,9 @@
     android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
     android:background="@drawable/widget_bg" android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="9dp" android:paddingBottom="9dp" android:gravity="top">
     <TextView android:id="@+id/w_date" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="#E8C878" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:fontFamily="serif" android:text="Γιορτές και γενέθλια" />
-    <TextView android:id="@+id/w_people" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="#FFF8EC"  android:maxLines="8" android:ellipsize="end" android:fontFamily="serif" android:text="Σήμερα · Λευτέρης Π. · 🎉 γιορτή" />
+    <TextView android:id="@+id/w_people" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="#FFF8EC"  android:maxLines="12" android:ellipsize="end" android:fontFamily="serif" android:text="Σήμερα · Λευτέρης Π. · 🎉 γιορτή" />
+    <ListView android:id="@+id/w_list" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:divider="@null" android:dividerHeight="0dp" android:scrollbars="none" android:visibility="gone" />
+    <TextView android:id="@+id/w_empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="12sp"
+        android:textColor="#E0CFB0" android:fontFamily="serif" android:text="" android:visibility="gone" />
 </LinearLayout>

@@ -158,7 +158,8 @@ fun WidgetConfigScreen(kind: WKind, start: WOptions, people: List<Person>? = nul
             }
             if (Opt.DAYS in kind.options) Section(Opt.DAYS.label) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (d in listOf(3, 7, 14, 30, 60)) FilterChip(o.days == d, { o = o.copy(days = d) }, { Text("$d") })
+                    for ((d, l) in listOf(7 to "7 ημέρες", 30 to "Ένας μήνας", 90 to "3 μήνες", 365 to "Όλο το έτος"))
+                        FilterChip(o.days == d, { o = o.copy(days = d) }, { Text(l) })
                 }
             }
             if (Opt.ROWS in kind.options) Section(Opt.ROWS.label) {

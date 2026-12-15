@@ -18,6 +18,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,9 +36,9 @@ import com.polemarxos.eortologio.store.SaintImages
 
 /** The saint's picture (downloaded once, then kept on the phone). [loading]: still looking. */
 @Composable
-fun rememberSaintImage(s: Saint): Pair<Bitmap?, Boolean> {
+fun rememberSaintImage(s: Saint, reload: Int = 0): Pair<Bitmap?, Boolean> {
     val context = LocalContext.current
-    val state by produceState<Pair<Bitmap?, Boolean>>(SaintImages.cached(context, s.key) to true, s.key) {
+    val state by produceState<Pair<Bitmap?, Boolean>>(SaintImages.cached(context, s.key) to true, s.key, reload) {
         if (value.first != null) { value = value.first to false; return@produceState }
         value = SaintImages.load(context, s) to false
     }
@@ -57,7 +61,8 @@ fun SaintThumb(s: Saint, size: Dp) {
 @Composable
 fun SaintPicture(s: Saint, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val (bmp, loading) = rememberSaintImage(s)
+    var reload by remember { mutableIntStateOf(0) }
+    val (bmp, loading) = rememberSaintImage(s, reload)
     val shape = RoundedCornerShape(14.dp)
     if (bmp == null) {
         if (loading) Box(modifier.size(160.dp, 200.dp).clip(shape).background(MaterialTheme.colorScheme.secondaryContainer)
@@ -79,5 +84,10 @@ fun SaintPicture(s: Saint, modifier: Modifier = Modifier) {
                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(info.page))) }
             },
         )
+        TextButton(onClick = {
+            SaintImages.hide(context, s.key)
+            com.polemarxos.eortologio.widget.Widgets.updateAll(context)
+            reload++
+        }) { Text("Λάθος εικόνα; Απόκρυψη", style = MaterialTheme.typography.labelMedium) }
     }
 }

@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.polemarxos.eortologio.data.EventKind
 import com.polemarxos.eortologio.data.Person
 import com.polemarxos.eortologio.data.PersonEvent
+import com.polemarxos.eortologio.store.Article
 import com.polemarxos.eortologio.store.Backup
 import com.polemarxos.eortologio.store.Prefs
 import com.polemarxos.eortologio.store.SaintImages
@@ -15,6 +16,7 @@ import com.polemarxos.eortologio.widget.WStyle
 import com.polemarxos.eortologio.widget.WidgetStore
 import com.polemarxos.eortologio.widget.Widgets
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,6 +37,38 @@ class FeaturesTest {
         assertEquals(WKind.BIRTHDAYS.defaults, WidgetStore.get(app, 8, WKind.BIRTHDAYS))
         WidgetStore.remove(app, 7)
         assertEquals(WKind.FULL.defaults, WidgetStore.get(app, 7, WKind.FULL))
+    }
+
+    @Test fun listsCoverTheWholeYear() {
+        for (k in listOf(WKind.PEOPLE, WKind.NAMEDAYS, WKind.BIRTHDAYS, WKind.FULL)) assertEquals(365, k.defaults.days)
+        // options saved by 1.1.0 (14 days) become a whole year
+        assertEquals(365, WOptions.parse("""{"days":14,"style":"BLUE"}""", WKind.NAMEDAYS.defaults).days)
+        assertEquals(WStyle.BLUE, WOptions.parse("""{"days":14,"style":"BLUE"}""", WKind.NAMEDAYS.defaults).style)
+        // a choice made now is kept
+        assertEquals(30, WOptions.parse(WOptions(days = 30).json(), WKind.NAMEDAYS.defaults).days)
+        // a whole year of events, in date order
+        val people = (1..300).map { Person("c:$it", "Επαφή $it", listOf("Γιώργος", "Μαρία", "Νίκος", "Ελένη", "Κώστας")[it % 5]) }
+        val t = System.currentTimeMillis()
+        val ev = com.polemarxos.eortologio.data.Events.upcoming(CalendarTest.cal, people, LocalDate.of(2026, 12, 15), 365)
+        assertTrue("took ${System.currentTimeMillis() - t} ms", System.currentTimeMillis() - t < 3000)
+        assertEquals(ev.sortedBy { it.date }, ev)
+        assertTrue(ev.any { it.person.given == "Ελένη" && it.date == LocalDate.of(2027, 5, 21) })
+    }
+
+    @Test fun scrollingListOnTheHomeScreen() {
+        SaintImages.enabled = false
+        Prefs(app).useContacts = false
+        Prefs(app).manual = listOf(
+            Person("m:1", "Γιώργος Α.", "Γιώργος"), Person("m:2", "Μαρία Β.", "Μαρία", birthday = MonthDay.of(3, 3), birthYear = 1990),
+        )
+        val intent = android.content.Intent().putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, 42)
+        val f = org.robolectric.Robolectric.setupService(com.polemarxos.eortologio.widget.EventsService::class.java).onGetViewFactory(intent)
+        f.onCreate(); f.onDataSetChanged()
+        // a whole year: George (23/4 or Easter Monday, 3/11), Maria (15/8, 21/11), Maria's birthday
+        assertTrue("count ${f.count}", f.count >= 5)
+        for (i in 0 until f.count) f.getViewAt(i)
+        // the home-screen version of every list widget builds without error
+        for (k in WKind.entries) Widgets.render(app, k, k.defaults, LocalDate.now(), id = 42)
     }
 
     @Test fun backupRoundTrip() {
@@ -71,11 +105,45 @@ class FeaturesTest {
             Widgets.render(app, k, k.defaults.copy(style = s, text = t), LocalDate.of(2026, 12, 15), people)
     }
 
-    @Test fun pictureSearchWords() {
+    @Test fun pictureCandidates() {
         val cal = CalendarTest.cal
-        assertEquals("Νικόλαος ο Θαυματουργός", SaintImages.query(cal.saint("1206")!!))
-        assertEquals("Ευαγγελισμός της Θεοτόκου", SaintImages.query(cal.saint("0325")!!))
-        assertEquals("Γεώργιος ο Τροπαιοφόρος", SaintImages.query(cal.saint("0423")!!))
-        assertTrue(SaintImages.query(cal.saint("1213")!!).startsWith("Ευστράτιος"))
+        val eleftherios = cal.saint("1215")!!
+        assertEquals("Ελευθέριος", SaintImages.mainName(eleftherios))
+        assertTrue("Άγιος Ελευθέριος" in SaintImages.candidates(eleftherios))
+        val nicholas = SaintImages.candidates(cal.saint("1206")!!)
+        assertEquals("Νικόλαος ο Θαυματουργός", nicholas.first())
+        assertTrue("Άγιος Νικόλαος" in nicholas)
+        assertTrue("Αγία Παρασκευή" in SaintImages.candidates(cal.saint("0726")!!))
+        assertTrue("Αγία Αικατερίνη" in SaintImages.candidates(cal.saint("1125")!!))
+        assertTrue("Προφήτης Ηλίας" in SaintImages.candidates(cal.saint("0720")!!))
+        assertTrue("Γεώργιος ο Τροπαιοφόρος" in SaintImages.candidates(cal.saint("0423")!!))
+        assertEquals("Ευαγγελισμός της Θεοτόκου", SaintImages.candidates(cal.saint("0325")!!).first())
+        // every day gives something to look up
+        for (s in cal.allFixed()) assertTrue(s.key, SaintImages.candidates(s).isNotEmpty())
+    }
+
+    @Test fun picturesOnlyFromSaintArticles() {
+        val cal = CalendarTest.cal
+        val s = cal.saint("1215")!!
+        // the wrong picture the user saw: an article about the city, with a montage
+        assertFalse(SaintImages.accepts(s, Article("Θεσσαλονίκη", "Thessalonica_Montage_L.png", "πόλη της Ελλάδας", listOf("Κατηγορία:Θεσσαλονίκη", "Κατηγορία:Μαρτυρικά χωριά και πόλεις της Ελλάδας"), false)))
+        assertTrue(SaintImages.accepts(s, Article("Άγιος Ελευθέριος", "Saint_Eleutherius_icon.jpg", "χριστιανός άγιος", listOf("Κατηγορία:Άγιοι"), false)))
+        // a saint article whose picture is a church photo
+        assertFalse(SaintImages.accepts(s, Article("Άγιος Ελευθέριος", "Church_of_Agios_Eleftherios_Athens.jpg", "χριστιανός άγιος", listOf("Κατηγορία:Άγιοι"), false)))
+        // a name article (not a saint) and a disambiguation page
+        assertFalse(SaintImages.accepts(s, Article("Ελευθέριος (όνομα)", "x.jpg", "", listOf("Κατηγορία:Ανδρικά ελληνικά ονόματα"), false)))
+        assertFalse(SaintImages.accepts(s, Article("Άγιος Ελευθέριος", "x.jpg", "", listOf("Κατηγορία:Άγιοι"), true)))
+        // a feast by its own article
+        assertTrue(SaintImages.accepts(cal.saint("0325")!!, Article("Ευαγγελισμός της Θεοτόκου", "Annunciation_icon.jpg", "", emptyList(), false)))
+        assertFalse(SaintImages.imageLooksRight("Map_of_Greece.svg"))
+    }
+
+    @Test fun articlesFollowRedirectsInOrder() {
+        val json = org.json.JSONObject("""{"query":{"redirects":[{"from":"Άγιος Ελευθέριος","to":"Ελευθέριος (άγιος)"}],
+            "pages":[{"title":"Αγία Ελευθερία","missing":true},{"title":"Ελευθέριος (άγιος)","pageimage":"Icon.jpg","description":"άγιος","categories":[{"title":"Κατηγορία:Άγιοι"}]}]}}""")
+        val list = SaintImages.parseArticles(json, listOf("Άγιος Ελευθέριος", "Όσιος Ελευθέριος"))
+        assertEquals(1, list.size)
+        assertEquals("Ελευθέριος (άγιος)", list[0].title)
+        assertEquals("Icon.jpg", list[0].image)
     }
 }

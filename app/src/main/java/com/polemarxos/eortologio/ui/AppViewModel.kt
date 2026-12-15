@@ -95,7 +95,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             loadingPeople = true
             val (list, events) = withContext(Dispatchers.Default) {
                 val l = previewPeople ?: ContactsRepo.people(ctx)
-                l to Events.upcoming(cal, l, today, 120)
+                l to Events.upcoming(cal, l, today, 366)
             }
             people = list.sortedBy { com.polemarxos.eortologio.data.Names.plain(it.name) }
             upcoming = events
@@ -109,14 +109,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setPreview(list: List<Person>) {
         previewPeople = list
         people = list
-        upcoming = Events.upcoming(cal, list, today, 120)
+        upcoming = Events.upcoming(cal, list, today, 366)
         contactsAllowed = true
     }
 
     fun openDay(d: LocalDate) { selected = d; tab = Tab.Today }
 
     fun eventsOn(d: LocalDate) = upcoming.filter { it.date == d }.ifEmpty {
-        if (d.isBefore(today) || d.isAfter(today.plusDays(119))) Events.on(cal, people, d) else emptyList()
+        if (d.isBefore(today) || d.isAfter(today.plusDays(365))) Events.on(cal, people, d) else emptyList()
     }
 
     // Settings

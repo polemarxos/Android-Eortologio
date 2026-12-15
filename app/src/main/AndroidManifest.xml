@@ -40,6 +40,11 @@
             </intent-filter>
         </activity>
 
+        <service
+            android:name=".widget.EventsService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
         <receiver android:name=".notify.DailyReceiver" android:exported="false" />
         <receiver android:name=".notify.DismissReceiver" android:exported="false" />
         <receiver android:name=".notify.BootReceiver" android:exported="true">

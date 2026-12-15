@@ -50,9 +50,31 @@ object Events {
         return out.sortedWith(compareBy({ it.kind }, { Names.plain(it.person.name) }))
     }
 
-    /** Everything from [from] for [days] days, in date order. */
-    fun upcoming(cal: Eortologio, people: List<Person>, from: LocalDate, days: Int): List<PersonEvent> =
-        (0 until days).flatMap { on(cal, people, from.plusDays(it.toLong())) }
+    /** Everything from [from] for [days] days, in date order (a whole year for hundreds of contacts takes well under a second). */
+    fun upcoming(cal: Eortologio, people: List<Person>, from: LocalDate, days: Int): List<PersonEvent> {
+        val mine = people.map { it to nameDayNames(cal, it) }
+        val byName = HashMap<String, MutableList<Person>>()
+        for ((p, names) in mine) for (n in names) byName.getOrPut(n) { mutableListOf() } += p
+        val out = ArrayList<PersonEvent>()
+        for (i in 0 until days) {
+            val d = from.plusDays(i.toLong())
+            val dayEvents = ArrayList<PersonEvent>()
+            val celebrating = cal.namesOf(d).flatMap { n -> byName[n].orEmpty() }.distinctBy { it.key }
+            if (celebrating.isNotEmpty()) {
+                val saints = cal.day(d).saints
+                for (p in celebrating) {
+                    val names = mine.first { it.first.key == p.key }.second
+                    dayEvents += PersonEvent(p, EventKind.NAMEDAY, d, saints.firstOrNull { s -> s.names.any { it in names } }?.title.orEmpty())
+                }
+            }
+            for (p in people) if (birthdayIn(p, d.year) == d) {
+                val age = p.birthYear?.let { Period.between(LocalDate.of(it, p.birthday!!.monthValue, 1), d.withDayOfMonth(1)).years }
+                dayEvents += PersonEvent(p, EventKind.BIRTHDAY, d, if (age != null && age > 0) "Κλείνει τα $age" else "Γενέθλια", age)
+            }
+            out += dayEvents.sortedWith(compareBy({ it.kind }, { Names.plain(it.person.name) }))
+        }
+        return out
+    }
 }
 
 object Wishes {

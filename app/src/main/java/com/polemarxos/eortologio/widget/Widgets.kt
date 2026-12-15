@@ -31,7 +31,8 @@ import kotlin.concurrent.thread
 abstract class BaseWidget(val kind: WKind) : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val today = LocalDate.now()
-        for (id in ids) runCatching { manager.updateAppWidget(id, Widgets.render(context, kind, WidgetStore.get(context, id, kind), today)) }
+        for (id in ids) runCatching { manager.updateAppWidget(id, Widgets.render(context, kind, WidgetStore.get(context, id, kind), today, id = id)) }
+        @Suppress("DEPRECATION") runCatching { manager.notifyAppWidgetViewDataChanged(ids, R.id.w_list) }
         // Download the saint's picture once, then draw again
         if (Opt.ICON !in kind.options || ids.none { WidgetStore.get(context, it, kind).icon }) return
         val saint = App.calendar(context).day(today).saints.firstOrNull() ?: return
@@ -40,7 +41,7 @@ abstract class BaseWidget(val kind: WKind) : AppWidgetProvider() {
         thread {
             try {
                 if (runBlocking { SaintImages.load(context, saint) } != null) for (id in ids)
-                    runCatching { manager.updateAppWidget(id, Widgets.render(context, kind, WidgetStore.get(context, id, kind), today)) }
+                    runCatching { manager.updateAppWidget(id, Widgets.render(context, kind, WidgetStore.get(context, id, kind), today, id = id)) }
             } finally { done.finish() }
         }
     }
@@ -90,7 +91,9 @@ object Widgets {
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(id)))
     }
 
-    private class Colors(val bg: Int, val accent: Int, val text: Int, val sub: Int)
+    class Colors(val bg: Int, val accent: Int, val text: Int, val sub: Int)
+
+    fun colorsOf(s: WStyle) = colors(s)
 
     private fun colors(s: WStyle) = when (s) {
         WStyle.BYZANTINE -> Colors(R.drawable.widget_bg, 0xFFE8C878.toInt(), 0xFFFFF8EC.toInt(), 0xFFE0CFB0.toInt())
@@ -101,7 +104,8 @@ object Widgets {
     }
 
     /** Builds one widget with its options. [people] can be given (previews, tests); else read from contacts. */
-    fun render(context: Context, kind: WKind, o: WOptions, today: LocalDate, people: List<Person>? = null): RemoteViews {
+    fun render(context: Context, kind: WKind, o: WOptions, today: LocalDate, people: List<Person>? = null, id: Int = 0): RemoteViews {
+        val preview = people != null || id == 0
         val layout = when (kind) {
             WKind.NAMES -> R.layout.widget_names
             WKind.DAY -> R.layout.widget_day
@@ -151,9 +155,10 @@ object Widgets {
                     val showPeople = o.nameDays || o.birthdays
                     v.setViewVisibility(R.id.w_div, if (showPeople) View.VISIBLE else View.GONE)
                     v.setInt(R.id.w_div, "setBackgroundColor", (c.accent and 0x00FFFFFF) or 0x80000000.toInt())
-                    if (showPeople) {
-                        val list = events(o.days, o.nameDays, o.birthdays).take(6)
-                        text(R.id.w_people, if (list.isEmpty()) empty(o.nameDays, o.birthdays, o.days) else list.joinToString("\n") { line(it, today, o.age) }, 12f, c.text)
+                    if (showPeople && !preview) list(context, v, id, empty(o.nameDays, o.birthdays, o.days), c, o)
+                    else if (showPeople) {
+                        val list = events(o.days, o.nameDays, o.birthdays)
+                        text(R.id.w_people, if (list.isEmpty()) empty(o.nameDays, o.birthdays, o.days) else lines(list, today, o.age, 6), 12f, c.text)
                     } else text(R.id.w_people, null, 12f, c.text)
                     val next = if (o.next) (cal.movableFeasts(today.year) + cal.movableFeasts(today.year + 1))
                         .firstOrNull { it.date.isAfter(today) && (it.title.contains("ΠΑΣΧΑ") || it.title.contains("Πεντηκοστή") || it.title.contains("Καθαρά")) }
@@ -162,16 +167,20 @@ object Widgets {
                 }
             }
             WKind.PEOPLE, WKind.NAMEDAYS, WKind.BIRTHDAYS -> {
-                val nd = kind == WKind.NAMEDAYS || (kind == WKind.PEOPLE && o.nameDays)
-                val bd = kind == WKind.BIRTHDAYS || (kind == WKind.PEOPLE && o.birthdays)
-                val title = if (nd && bd) "Γιορτές και γενέθλια" else if (bd) "Γενέθλια" else "Γιορτές επαφών"
+                val (nd, bd) = listKinds(kind, o)
+                val title = (if (nd && bd) "Γιορτές και γενέθλια" else if (bd) "Γενέθλια" else "Γιορτές επαφών") +
+                    if (o.days >= 365) " · όλο το έτος" else ""
                 text(R.id.w_date, title, 13f, c.accent)
-                val list = events(o.days, nd, bd).take(8)
-                text(R.id.w_people, when {
-                    all.isEmpty() -> "Άνοιξε την εφαρμογή για να επιτρέψεις την πρόσβαση στις επαφές"
-                    list.isEmpty() -> empty(nd, bd, o.days)
-                    else -> list.joinToString("\n") { line(it, today, o.age) }
-                }, 13f, c.text)
+                if (!preview) list(context, v, id, if (ContactsRepo.allowed(context) || Prefs(context).manual.isNotEmpty())
+                    empty(nd, bd, o.days) else "Άνοιξε την εφαρμογή για να επιτρέψεις την πρόσβαση στις επαφές", c, o)
+                else {
+                    val list = events(o.days, nd, bd)
+                    text(R.id.w_people, when {
+                        all.isEmpty() -> "Άνοιξε την εφαρμογή για να επιτρέψεις την πρόσβαση στις επαφές"
+                        list.isEmpty() -> empty(nd, bd, o.days)
+                        else -> lines(list, today, o.age, 8)
+                    }, 13f, c.text)
+                }
             }
             WKind.WEEK -> {
                 text(R.id.w_title, "Οι επόμενες ημέρες", 13f, c.accent)
@@ -194,9 +203,33 @@ object Widgets {
         return v
     }
 
+    /** Which events a widget lists: (name days, birthdays). */
+    fun listKinds(kind: WKind, o: WOptions): Pair<Boolean, Boolean> = when (kind) {
+        WKind.NAMEDAYS -> true to false
+        WKind.BIRTHDAYS -> false to true
+        else -> o.nameDays to o.birthdays
+    }
+
+    private fun daysText(days: Int) = if (days >= 365) "τον επόμενο χρόνο" else "τις επόμενες $days ημέρες"
+
+    /** The scrolling list on the home screen; [preview] draws plain text instead (app previews, tests). */
+    private fun list(context: Context, v: RemoteViews, id: Int, empty: String, c: Colors, o: WOptions) {
+        v.setViewVisibility(R.id.w_people, View.GONE)
+        v.setViewVisibility(R.id.w_list, View.VISIBLE)
+        val intent = Intent(context, EventsService::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+        intent.data = android.net.Uri.parse("eortologio://widget/$id/${o.json().hashCode()}")   // a new list when options change
+        @Suppress("DEPRECATION") v.setRemoteAdapter(R.id.w_list, intent)
+        v.setTextViewText(R.id.w_empty, empty)
+        v.setTextColor(R.id.w_empty, c.sub)
+        v.setEmptyView(R.id.w_list, R.id.w_empty)
+        v.setPendingIntentTemplate(R.id.w_list, PendingIntent.getActivity(context, 1,
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE))
+    }
+
     private fun empty(nd: Boolean, bd: Boolean, days: Int): String {
         val what = if (nd && bd) "γιορτές ή γενέθλια" else if (bd) "γενέθλια" else "γιορτές"
-        return "Δεν υπάρχουν $what επαφών τις επόμενες $days ημέρες"
+        return "Δεν υπάρχουν $what επαφών ${daysText(days)}"
     }
 
     /** "Γιώργος Α." instead of the full name, to fit a widget line. */
@@ -204,6 +237,10 @@ object Widgets {
         val parts = p.name.trim().split(Regex("\\s+"))
         return if (parts.size >= 2 && parts[1].firstOrNull()?.isLetter() == true) "${parts[0]} ${parts[1].first()}." else parts[0]
     }
+
+    /** Preview text: the first [max] lines and how many more follow (the real widget scrolls). */
+    private fun lines(list: List<PersonEvent>, today: LocalDate, age: Boolean, max: Int): String =
+        list.take(max).joinToString("\n") { line(it, today, age) } + if (list.size > max) "\n… και άλλες ${list.size - max}" else ""
 
     fun line(e: PersonEvent, today: LocalDate, showAge: Boolean): String {
         val whenText = when (e.date) {

@@ -19,13 +19,13 @@ enum class WKind(
         WOptions(), 260, 105),
     FULL("Αναλυτικό", "Όλα για σήμερα και οι γιορτές και τα γενέθλια των επαφών σου",
         setOf(Opt.ICON, Opt.SAINT, Opt.NAMES, Opt.FAST, Opt.SKY, Opt.NAMEDAYS, Opt.BIRTHDAYS, Opt.AGE, Opt.DAYS, Opt.NEXT),
-        WOptions(sky = true, days = 7), 330, 245),
+        WOptions(sky = true, days = 365), 330, 245),
     PEOPLE("Επαφές", "Γιορτές και γενέθλια των επαφών σου", setOf(Opt.NAMEDAYS, Opt.BIRTHDAYS, Opt.AGE, Opt.DAYS),
-        WOptions(days = 14), 330, 180),
+        WOptions(days = 365), 330, 180),
     NAMEDAYS("Γιορτές επαφών", "Μόνο οι γιορτές των επαφών σου", setOf(Opt.DAYS),
-        WOptions(days = 14, birthdays = false), 330, 175),
+        WOptions(days = 365, birthdays = false), 330, 175),
     BIRTHDAYS("Γενέθλια", "Μόνο τα γενέθλια των επαφών σου, με την ηλικία", setOf(Opt.AGE, Opt.DAYS),
-        WOptions(days = 30, nameDays = false), 330, 100),
+        WOptions(days = 365, nameDays = false), 330, 140),
     WEEK("Εβδομάδα", "Οι επόμενες ημέρες με τα ονόματά τους", setOf(Opt.NAMEDAYS, Opt.BIRTHDAYS, Opt.ROWS),
         WOptions(nameDays = false, birthdays = false, days = 7), 330, 175),
 }
@@ -33,7 +33,7 @@ enum class WKind(
 enum class Opt(val label: String) {
     ICON("Εικόνα του αγίου"), SAINT("Άγιος της ημέρας"), NAMES("Ονόματα που γιορτάζουν"), FAST("Νηστεία"),
     SKY("Ήλιος και σελήνη"), NAMEDAYS("Γιορτές επαφών"), BIRTHDAYS("Γενέθλια επαφών"), AGE("Ηλικία στα γενέθλια"),
-    DAYS("Πόσες ημέρες μπροστά"), ROWS("Πόσες ημέρες"), NEXT("Επόμενη μεγάλη γιορτή"),
+    DAYS("Πόσο μπροστά"), ROWS("Πόσες ημέρες"), NEXT("Επόμενη μεγάλη γιορτή"),
 }
 
 enum class WStyle(val label: String) { BYZANTINE("Βυζαντινό"), BLUE("Μπλε"), DARK("Σκούρο"), LIGHT("Περγαμηνή"), CLEAR("Διάφανο") }
@@ -55,7 +55,7 @@ data class WOptions(
 ) {
     fun json(): String = JSONObject().put("icon", icon).put("saint", saint).put("names", names).put("fast", fast).put("sky", sky)
         .put("nameDays", nameDays).put("birthdays", birthdays).put("age", age).put("next", next).put("days", days)
-        .put("style", style.name).put("text", text.toDouble()).toString()
+        .put("style", style.name).put("text", text.toDouble()).put("v", 2).toString()
 
     companion object {
         fun parse(s: String, d: WOptions): WOptions = runCatching {
@@ -63,7 +63,8 @@ data class WOptions(
             WOptions(
                 o.optBoolean("icon", d.icon), o.optBoolean("saint", d.saint), o.optBoolean("names", d.names), o.optBoolean("fast", d.fast),
                 o.optBoolean("sky", d.sky), o.optBoolean("nameDays", d.nameDays), o.optBoolean("birthdays", d.birthdays),
-                o.optBoolean("age", d.age), o.optBoolean("next", d.next), o.optInt("days", d.days),
+                // before 1.2.0 lists stopped after a few days; now they cover the whole year
+                o.optBoolean("age", d.age), o.optBoolean("next", d.next), if (o.optInt("v") < 2) d.days else o.optInt("days", d.days),
                 runCatching { WStyle.valueOf(o.getString("style")) }.getOrDefault(d.style), o.optDouble("text", d.text.toDouble()).toFloat(),
             )
         }.getOrDefault(d)
