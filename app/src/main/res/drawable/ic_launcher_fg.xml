@@ -1,0 +1,8 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Calendar page -->
+    <path android:fillColor="#FFF6E3" android:pathData="M34,36h40a4,4 0 0 1 4,4v34a4,4 0 0 1 -4,4h-40a4,4 0 0 1 -4,-4v-34a4,4 0 0 1 4,-4z" />
+    <path android:fillColor="#D4A944" android:pathData="M34,36h40a4,4 0 0 1 4,4v6h-48v-6a4,4 0 0 1 4,-4z" />
+    <path android:fillColor="#D4A944" android:pathData="M40,31h3v9h-3z M65,31h3v9h-3z" />
+    <!-- Orthodox cross -->
+    <path android:fillColor="#8E1B2C" android:pathData="M52,48h4v4h4.5v2.8h-4.5v4.6h8v3h-8v12.6h-4V62.4h-8v-3h8v-4.6h-4.5V52h4.5z M45.8,65.4l16,3.6l-0.7,2.8l-16,-3.6z" />
+</vector>

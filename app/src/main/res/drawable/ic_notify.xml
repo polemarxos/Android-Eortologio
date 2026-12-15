@@ -1,0 +1,4 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <!-- Three-bar Orthodox cross -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M11,2h2v3h3v1.6h-3v3.4h5v1.8h-5v10.2h-2V11.8H6V10h5V6.6H8V5h3z M7.5,14.4l9,2.2l-0.4,1.5l-9,-2.2z" />
+</vector>

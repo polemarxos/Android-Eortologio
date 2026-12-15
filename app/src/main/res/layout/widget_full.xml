@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+    android:background="@drawable/widget_bg" android:padding="12dp" android:gravity="center_vertical">
+    <TextView android:id="@+id/w_date" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="#E8C878" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:fontFamily="serif" android:text="Τρίτη 15 Δεκεμβρίου" />
+    <TextView android:id="@+id/w_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="#FFF8EC" android:textStyle="bold" android:maxLines="3" android:ellipsize="end" android:fontFamily="serif" android:text="Ελευθέριος ο ιερομάρτυς" />
+    <TextView android:id="@+id/w_names" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="#FFF8EC"  android:maxLines="3" android:ellipsize="end" android:fontFamily="serif" android:text="Γιορτάζουν: Ελευθέριος, Ελευθερία" />
+    <TextView android:id="@+id/w_fast" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="12sp" android:textColor="#E0CFB0"  android:maxLines="1" android:ellipsize="end" android:fontFamily="serif" android:text="Νηστεία: Ψάρι" />
+    <TextView android:id="@+id/w_sky" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="12sp" android:textColor="#E0CFB0"  android:maxLines="1" android:ellipsize="end" android:fontFamily="serif" android:text="☀ 07:33 – 17:08" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="6dp" android:layout_marginBottom="6dp" android:background="#80C9A24A" />
+    <TextView android:id="@+id/w_people" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="12sp" android:textColor="#FFF8EC"  android:maxLines="4" android:ellipsize="end" android:fontFamily="serif" android:text="Σήμερα · Λευτέρης · γιορτή" />
+    <TextView android:id="@+id/w_next" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="11sp" android:textColor="#E8C878"  android:maxLines="1" android:ellipsize="end" android:fontFamily="serif" android:text="" />
+</LinearLayout>
