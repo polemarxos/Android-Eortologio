@@ -12,7 +12,7 @@
             <ImageView android:id="@+id/w_settings" android:layout_width="26dp" android:layout_height="26dp" android:padding="5dp"
                 android:src="@drawable/ic_widget_settings" android:alpha="0.75" android:contentDescription="Ρυθμίσεις widget" />
         </LinearLayout>
-        <TextView android:id="@+id/w_people" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="#FFF8EC"  android:maxLines="12" android:ellipsize="end" android:fontFamily="serif" android:text="Σήμερα · 🎉 Λευτέρης Παπαδόπουλος&#10;Αύριο · 🎂 Μαρία Γεωργίου (32)&#10;Πε 17/12 · 🎉 Διονύσης Καλογήρου&#10;Κυ 20/12 · 🎂 Γιώργος Αλεξίου (47)&#10;Τρ 22/12 · 🎉 Αναστασία Ζαχαρίου&#10;Πε 24/12 · 🎉 Ευγενία Σταύρου&#10;Πα 25/12 · 🎉 Χρήστος Δημητρίου" />
+        <TextView android:id="@+id/w_people" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="#FFF8EC"  android:maxLines="12" android:ellipsize="end" android:fontFamily="serif" android:text="Σήμερα · 🎉 Λευτέρης Παπαδόπουλος&#10;Αύριο · 🎂 Μαρία Γεωργίου (32)&#10;Πε 17/12 (2 ημ.) · 🎉 Διονύσης Καλογήρου&#10;Κυ 20/12 (5 ημ.) · 🎂 Γιώργος Αλεξίου (47)&#10;Τρ 22/12 (7 ημ.) · 🎉 Αναστασία Ζαχαρίου&#10;Πε 24/12 (9 ημ.) · 🎉 Ευγενία Σταύρου&#10;Πα 25/12 (10 ημ.) · 🎉 Χρήστος Δημητρίου" />
         <ListView android:id="@+id/w_list" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
             android:divider="@null" android:dividerHeight="0dp" android:scrollbars="none" android:visibility="gone" />
         <TextView android:id="@+id/w_empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="12sp"

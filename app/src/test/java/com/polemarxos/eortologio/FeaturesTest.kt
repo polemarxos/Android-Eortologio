@@ -102,7 +102,7 @@ class FeaturesTest {
         val today = LocalDate.of(2026, 12, 15)
         val p = Person("c:1", "Μαρία Γεωργίου", "Μαρία", birthday = MonthDay.of(12, 16), birthYear = 1994)
         assertEquals("Αύρ. 🎂 Μαρία Γεωργίου (32)", Widgets.shortLine(PersonEvent(p, EventKind.BIRTHDAY, today.plusDays(1), "", 32), today, true))
-        assertEquals("20/12 🎉 Μαρία Γεωργίου", Widgets.shortLine(PersonEvent(p, EventKind.NAMEDAY, LocalDate.of(2026, 12, 20), ""), today, true))
+        assertEquals("20/12 (5 ημ.) 🎉 Μαρία Γεωργίου", Widgets.shortLine(PersonEvent(p, EventKind.NAMEDAY, LocalDate.of(2026, 12, 20), ""), today, true))
         val icon = android.graphics.Bitmap.createBitmap(800, 1000, android.graphics.Bitmap.Config.ARGB_8888)
         val sq = Widgets.cropTop(icon, 1f, 420); assertEquals(420, sq.width); assertEquals(420, sq.height)
         val wide = Widgets.cropTop(icon, 330f / 175f, 640); assertEquals(640, wide.width); assertEquals((640 / (330f / 175f)).toInt(), wide.height)
@@ -113,6 +113,7 @@ class FeaturesTest {
         val p = Person("c:1", "Μαρία Γεωργίου", "Μαρία", birthday = MonthDay.of(12, 16), birthYear = 1994)
         assertEquals("Αύριο · 🎂 Μαρία Γεωργίου (32)", Widgets.line(PersonEvent(p, EventKind.BIRTHDAY, today.plusDays(1), "", 32), today, true))
         assertEquals("Αύριο · 🎂 Μαρία Γεωργίου", Widgets.line(PersonEvent(p, EventKind.BIRTHDAY, today.plusDays(1), "", 32), today, false))
+        assertEquals("Κυ 20/12 (5 ημ.) · 🎉 Μαρία Γεωργίου", Widgets.line(PersonEvent(p, EventKind.NAMEDAY, LocalDate.of(2026, 12, 20), ""), LocalDate.of(2026, 12, 15), true))
         assertEquals("Σήμερα · 🎉 Μαρία Γεωργίου", Widgets.line(PersonEvent(p, EventKind.NAMEDAY, today, ""), today, true))
     }
 

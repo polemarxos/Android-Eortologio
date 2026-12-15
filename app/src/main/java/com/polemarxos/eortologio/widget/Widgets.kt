@@ -280,10 +280,13 @@ object Widgets {
         val whenText = when (e.date) {
             today -> "Σήμερα"
             today.plusDays(1) -> "Αύριο"
-            else -> Fmt.dayShort(e.date)
+            else -> Fmt.dayShort(e.date) + left(e.date, today)
         }
         return "$whenText · ${who(e, showAge)}"
     }
+
+    /** " (5 ημ.)": days until the date (today and tomorrow already say so in words). */
+    fun left(date: LocalDate, today: LocalDate): String = " (${java.time.temporal.ChronoUnit.DAYS.between(today, date)} ημ.)"
 
     /** "🎂 Μαρία Γεωργίου (32)": the icon says what it is, the whole name follows and the line ends where the widget does. */
     fun who(e: PersonEvent, showAge: Boolean): String {
@@ -297,7 +300,7 @@ object Widgets {
         val whenText = when (e.date) {
             today -> "Σήμ."
             today.plusDays(1) -> "Αύρ."
-            else -> "${e.date.dayOfMonth}/${e.date.monthValue}"
+            else -> "${e.date.dayOfMonth}/${e.date.monthValue}" + left(e.date, today)
         }
         return "$whenText ${who(e, showAge)}"
     }
