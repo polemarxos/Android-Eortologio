@@ -94,8 +94,12 @@ fun TodayScreen(vm: AppViewModel, modifier: Modifier) {
                     Text(s.title, style = if (i == 0) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
                         color = if (i == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                     if (i == 0) {
-                        Spacer(Modifier.height(4.dp))
-                        Text(s.bio, style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.height(6.dp))
+                        Row {
+                            SaintThumb(s, 76.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Text(s.bio, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 5, overflow = TextOverflow.Ellipsis)
+                        }
                         Text("Διάβασε περισσότερα", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.padding(top = 4.dp))
                     }

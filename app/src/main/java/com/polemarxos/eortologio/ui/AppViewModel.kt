@@ -134,6 +134,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun reschedule() = Reminders.schedule(getApplication())
 
+    /** After restoring a backup. */
+    fun reloadSettings() {
+        theme = prefs.theme; city = prefs.city; notify = prefs.notify; notifyAt = prefs.notifyAt; dayBefore = prefs.dayBefore
+        notifyFeast = prefs.notifyFeast; notifyNameDays = prefs.notifyNameDays; notifyBirthdays = prefs.notifyBirthdays
+        useContacts = prefs.useContacts; nameWishes = prefs.nameDayWishes; birthWishes = prefs.birthdayWishes
+        loadPeople(); reschedule(); Widgets.updateAll(getApplication())
+    }
+
     fun testNotification() {
         val ctx = getApplication<Application>()
         if (!Reminders.canPost(ctx)) { say("Οι ειδοποιήσεις είναι απενεργοποιημένες για την εφαρμογή"); return }

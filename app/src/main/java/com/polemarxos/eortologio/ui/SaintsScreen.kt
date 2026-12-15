@@ -103,6 +103,8 @@ private fun SaintRow(s: Saint, day: String, today: Boolean, onClick: () -> Unit)
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp), verticalAlignment = Alignment.Top) {
         Text(day, Modifier.width(48.dp), style = MaterialTheme.typography.titleMedium,
             color = if (today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary)
+        SaintThumb(s, 44.dp)
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(s.title, style = MaterialTheme.typography.bodyLarge, color = if (today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -129,6 +131,7 @@ fun SaintDetail(vm: AppViewModel, s: Saint, modifier: Modifier) {
         }
         date?.let { Text(it.caps(), style = SmallCaps, color = MaterialTheme.colorScheme.secondary) }
         Text(s.title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+        SaintPicture(s, Modifier.align(Alignment.CenterHorizontally))
         Ornament()
         Text(s.bio, style = MaterialTheme.typography.bodyLarge)
         if (s.names.isNotEmpty()) Section("Γιορτάζουν") {

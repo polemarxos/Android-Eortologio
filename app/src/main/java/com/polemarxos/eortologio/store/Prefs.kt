@@ -7,11 +7,17 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.MonthDay
 
+/** Any change → Android's automatic cloud backup is told about it. */
+private val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+    runCatching { android.app.backup.BackupManager.dataChanged(com.polemarxos.eortologio.BuildConfig.APPLICATION_ID) }
+}
+
 enum class ThemeMode(val label: String) { SYSTEM("Όπως το σύστημα"), LIGHT("Ανοιχτό"), DARK("Σκούρο") }
 
 /** Small settings and the people added by hand. Everything stays on the phone. */
 class Prefs(context: Context) {
     private val p = context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        .also { it.registerOnSharedPreferenceChangeListener(listener) }
 
     var theme: ThemeMode
         get() = runCatching { ThemeMode.valueOf(p.getString("theme", null)!!) }.getOrDefault(ThemeMode.SYSTEM)

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root"
     android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
-    android:background="@drawable/widget_bg" android:padding="12dp" android:gravity="center_vertical">
+    android:background="@drawable/widget_bg" android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="9dp" android:paddingBottom="9dp" android:gravity="top">
     <TextView android:id="@+id/w_date" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="#E8C878" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:fontFamily="serif" android:text="Γιορτές και γενέθλια" />
-    <TextView android:id="@+id/w_people" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="#FFF8EC"  android:maxLines="6" android:ellipsize="end" android:fontFamily="serif" android:text="Σήμερα · Λευτέρης · γιορτή" />
+    <TextView android:id="@+id/w_people" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="#FFF8EC"  android:maxLines="8" android:ellipsize="end" android:fontFamily="serif" android:text="Σήμερα · Λευτέρης Π. · 🎉 γιορτή" />
 </LinearLayout>

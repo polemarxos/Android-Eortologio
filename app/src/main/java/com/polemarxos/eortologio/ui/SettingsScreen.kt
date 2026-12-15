@@ -44,7 +44,16 @@ import androidx.compose.ui.unit.dp
 import com.polemarxos.eortologio.BuildConfig
 import com.polemarxos.eortologio.data.Cities
 import com.polemarxos.eortologio.data.EventKind
+import com.polemarxos.eortologio.store.Backup
 import com.polemarxos.eortologio.store.ThemeMode
+import com.polemarxos.eortologio.widget.WKind
+import com.polemarxos.eortologio.widget.WidgetConfigActivity
+import com.polemarxos.eortologio.widget.Widgets
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -53,6 +62,17 @@ fun SettingsScreen(vm: AppViewModel) {
     var editWishes by remember { mutableStateOf<EventKind?>(null) }
     var cities by remember { mutableStateOf(false) }
     val ask = rememberPeoplePermissions(vm)
+    val saveDoc = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) runCatching { Backup.save(context, uri) }
+            .onSuccess { vm.say("Το αντίγραφο αποθηκεύτηκε") }.onFailure { vm.say("Δεν αποθηκεύτηκε: ${it.message}") }
+    }
+    val openDoc = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching { Backup.restore(context, uri) }
+            .onSuccess { n -> vm.reloadSettings(); vm.say("Έγινε επαναφορά" + if (n > 0) " · $n άτομα" else "") }
+            .onFailure { vm.say("Δεν έγινε επαναφορά: ${it.message}") }
+    }
+    var placed by remember { mutableStateOf(Widgets.placed(context)) }
+    var imageCount by remember { mutableStateOf(File(context.filesDir, "saints").listFiles()?.filter { it.name.endsWith(".jpg") } ?: emptyList()) }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -105,6 +125,50 @@ fun SettingsScreen(vm: AppViewModel) {
                 if (vm.useContacts && !vm.contactsAllowed) TextButton(onClick = ask) { Text("Πρόσβαση στις επαφές") }
             }
 
+            Section("Widgets") {
+                Text("Πάτα «Ρυθμίσεις» για να διαλέξεις τι δείχνει κάθε widget, το χρώμα και το μέγεθος των γραμμάτων.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (placed.isEmpty()) Text("Δεν έχεις βάλει ακόμα widget στην αρχική οθόνη.", style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 6.dp))
+                for ((id, kind) in placed) Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(kind.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    TextButton(onClick = {
+                        context.startActivity(Intent(context, WidgetConfigActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+                    }) { Text("Ρυθμίσεις") }
+                }
+                val m = AppWidgetManager.getInstance(context)
+                if (m.isRequestPinAppWidgetSupported) {
+                    Text("Πρόσθεσε στην αρχική οθόνη:", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (k in WKind.entries) androidx.compose.material3.AssistChip(onClick = {
+                            m.requestPinAppWidget(ComponentName(context, Widgets.providers.getValue(k)), null, null)
+                            placed = Widgets.placed(context)
+                        }, label = { Text(k.title) })
+                    }
+                }
+            }
+
+            Section("Αντίγραφο ασφαλείας") {
+                Text("Οι ρυθμίσεις, οι ευχές σου και τα άτομα που πρόσθεσες αποθηκεύονται αυτόματα στο cloud με το backup του Android " +
+                    "(λογαριασμός Google), και επανέρχονται όταν εγκαταστήσεις την εφαρμογή σε νέο κινητό. Μπορείς να κρατήσεις και " +
+                    "δικό σου αντίγραφο, σε Google Drive, OneDrive ή στο κινητό.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+                    OutlinedButton(onClick = { saveDoc.launch("Eortologio-backup-${vm.today}.json") }) { Text("Αποθήκευση") }
+                    OutlinedButton(onClick = { openDoc.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Επαναφορά") }
+                }
+            }
+
+            Section("Εικόνες αγίων") {
+                Text("Οι εικόνες έρχονται από τη Wikipedia (Wikimedia Commons, ελεύθερης χρήσης) την πρώτη φορά που ανοίγεις έναν άγιο, " +
+                    "και μένουν στο κινητό. Αποθηκευμένες: ${imageCount.size} · ${"%.1f".format(imageCount.sumOf { it.length() } / 1048576.0)} MB",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = {
+                    File(context.filesDir, "saints").listFiles()?.forEach { it.delete() }
+                    imageCount = emptyList(); vm.say("Οι εικόνες διαγράφηκαν· θα κατέβουν ξανά όταν χρειαστούν")
+                }) { Text("Διαγραφή εικόνων") }
+            }
+
             Section("Ευχές") {
                 Text("Τα έτοιμα μηνύματα. Το {όνομα} γίνεται το όνομα του ατόμου.", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -117,7 +181,7 @@ fun SettingsScreen(vm: AppViewModel) {
             Section("Σχετικά") {
                 Text("Εορτολόγιο ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
-                Text("Ελληνικό ορθόδοξο εορτολόγιο και αγιολόγιο. Λειτουργεί εντελώς χωρίς internet, χωρίς διαφημίσεις και χωρίς να στέλνει τίποτα πουθενά. " +
+                Text("Ελληνικό ορθόδοξο εορτολόγιο και αγιολόγιο, χωρίς διαφημίσεις. Το internet χρησιμοποιείται μόνο για τις εικόνες των αγίων από τη Wikipedia· οι επαφές σου δεν φεύγουν ποτέ από το κινητό. " +
                     "Οι κανόνες νηστείας ακολουθούν τη συνήθη πρακτική. Για προσωπική καθοδήγηση ρώτησε τον πνευματικό σου.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("Οι νέες εκδόσεις έρχονται από το Agora.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

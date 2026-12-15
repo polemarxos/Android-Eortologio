@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:initialLayout="@layout/widget_people"
-    android:previewLayout="@layout/widget_people"
+    android:initialLayout="@layout/widget_list"
+    android:previewLayout="@layout/widget_list"
     android:minWidth="250dp" android:minHeight="110dp"
     android:targetCellWidth="4" android:targetCellHeight="2"
     android:minResizeWidth="250dp" android:minResizeHeight="110dp"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="10800000"
     android:description="@string/w_people_d"
+    android:configure="com.polemarxos.eortologio.widget.WidgetConfigActivity"
+    android:widgetFeatures="reconfigurable|configuration_optional"
     android:widgetCategory="home_screen" />

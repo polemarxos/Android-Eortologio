@@ -8,4 +8,6 @@
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="10800000"
     android:description="@string/w_names_d"
+    android:configure="com.polemarxos.eortologio.widget.WidgetConfigActivity"
+    android:widgetFeatures="reconfigurable|configuration_optional"
     android:widgetCategory="home_screen" />

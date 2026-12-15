@@ -19,11 +19,11 @@ import com.polemarxos.eortologio.ui.AppTheme
 import com.polemarxos.eortologio.ui.AppViewModel
 import com.polemarxos.eortologio.ui.Tab
 import com.polemarxos.eortologio.ui.WishTarget
-import com.polemarxos.eortologio.widget.DayWidget
-import com.polemarxos.eortologio.widget.FullWidget
-import com.polemarxos.eortologio.widget.NamesWidget
-import com.polemarxos.eortologio.widget.PeopleWidget
-import com.polemarxos.eortologio.widget.WeekWidget
+import com.polemarxos.eortologio.store.SaintImages
+import com.polemarxos.eortologio.widget.WKind
+import com.polemarxos.eortologio.widget.WStyle
+import com.polemarxos.eortologio.widget.WidgetConfigScreen
+import com.polemarxos.eortologio.widget.Widgets
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -61,6 +61,7 @@ class Screens {
     )
 
     private fun vm(): AppViewModel {
+        SaintImages.enabled = false
         val app = ApplicationProvider.getApplicationContext<Application>()
         Prefs(app).askedPermissions = true
         return AppViewModel(app).also { it.pinToday(day); it.setPreview(people()) }
@@ -130,24 +131,43 @@ class Screens {
 
     @Test fun d_widgets() {
         val ctx = ApplicationProvider.getApplicationContext<Application>()
-        val sizes = mapOf("names" to (180 to 70), "day" to (260 to 150), "full" to (330 to 330), "people" to (330 to 160), "week" to (330 to 240))
-        val widgets = mapOf("names" to NamesWidget(), "day" to DayWidget(), "full" to FullWidget(), "people" to PeopleWidget(), "week" to WeekWidget())
         val dm = ctx.resources.displayMetrics
-        for ((name, w) in widgets) {
-            val rv = w.build(ctx, day)
+        val variants = WKind.entries.map { it.name.lowercase() to (it to it.defaults) } + listOf(
+            "full-light" to (WKind.FULL to WKind.FULL.defaults.copy(style = WStyle.LIGHT)),
+            "full-clear-big" to (WKind.FULL to WKind.FULL.defaults.copy(style = WStyle.CLEAR, text = 1.2f)),
+            "birthdays-blue" to (WKind.BIRTHDAYS to WKind.BIRTHDAYS.defaults.copy(style = WStyle.BLUE)),
+            "week-contacts" to (WKind.WEEK to WKind.WEEK.defaults.copy(nameDays = true, birthdays = true, style = WStyle.DARK)),
+            "day-small" to (WKind.DAY to WKind.DAY.defaults.copy(sky = true, text = 0.85f)),
+        )
+        for ((name, kv) in variants) {
+            val (kind, o) = kv
+            val rv = Widgets.render(ctx, kind, o, day, people())
             val parent = FrameLayout(ctx)
             val v: View = rv.apply(ctx, parent)
-            val (wd, hd) = sizes.getValue(name)
-            val wpx = (wd * dm.density).toInt(); val hpx = (hd * dm.density).toInt()
-            v.layoutParams = FrameLayout.LayoutParams(wpx, hpx)
-            v.measure(View.MeasureSpec.makeMeasureSpec(wpx, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(hpx, View.MeasureSpec.EXACTLY))
+            // Width of the widget; height of its content (how compact it really is)
+            val wpx = (kind.previewW * dm.density).toInt()
+            v.layoutParams = FrameLayout.LayoutParams(wpx, FrameLayout.LayoutParams.WRAP_CONTENT)
+            v.measure(View.MeasureSpec.makeMeasureSpec(wpx, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            val hpx = v.measuredHeight
             v.layout(0, 0, wpx, hpx)
             val bmp = android.graphics.Bitmap.createBitmap(wpx, hpx, android.graphics.Bitmap.Config.ARGB_8888)
             val canvas = android.graphics.Canvas(bmp)
-            canvas.drawColor(0xFF3A4A5A.toInt())   // a wallpaper-like background
+            canvas.drawColor(0xFF3A4A5A.toInt())
             v.draw(canvas)
             java.io.File(layoutDir).mkdirs()
             java.io.File("$layoutDir/widget-$name.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         }
+    }
+
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    @Test fun e_widgetSettings() {
+        compose.setContent {
+            val d = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(d.density, 1.3f)) {
+                AppTheme(false) { WidgetConfigScreen(WKind.FULL, WKind.FULL.defaults, people(), {}, {}) }
+            }
+        }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("$layoutDir/light-widgetconfig.png")
     }
 }
