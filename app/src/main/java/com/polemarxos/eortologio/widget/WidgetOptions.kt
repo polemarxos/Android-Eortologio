@@ -18,6 +18,12 @@ enum class WKind(
         WOptions(sky = true, days = 365), 330, 245),
     PEOPLE("Επαφές", "Γιορτές και γενέθλια των επαφών σου", setOf(Opt.NAMEDAYS, Opt.BIRTHDAYS, Opt.AGE, Opt.DAYS),
         WOptions(days = 365), 330, 180),
+    FULL_SMALL("Αναλυτικό μικρό", "Ο άγιος με την εικόνα του και οι γιορτές και τα γενέθλια των επαφών σου, σε 4×2",
+        setOf(Opt.ICON, Opt.SAINT, Opt.NAMES, Opt.NAMEDAYS, Opt.BIRTHDAYS, Opt.AGE, Opt.DAYS),
+        WOptions(days = 365), 330, 130),
+    PEOPLE_SMALL("Επαφές μικρό", "Γιορτές και γενέθλια των επαφών σου, σε μία λωρίδα (4×1)",
+        setOf(Opt.NAMEDAYS, Opt.BIRTHDAYS, Opt.AGE, Opt.DAYS),
+        WOptions(days = 365), 330, 70),
 }
 
 enum class Opt(val label: String) {

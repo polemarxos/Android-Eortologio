@@ -4,4 +4,8 @@
     <string name="w_people">Εορτολόγιο · Επαφές</string>
     <string name="w_full_d">Όλα για σήμερα, ήλιος, σελήνη και οι επαφές σου</string>
     <string name="w_people_d">Γιορτές και γενέθλια των επαφών σου</string>
+    <string name="w_full_small">Εορτολόγιο · Αναλυτικό μικρό</string>
+    <string name="w_full_small_d">Ο άγιος με την εικόνα του και οι γιορτές των επαφών σου, σε 4×2</string>
+    <string name="w_people_small">Εορτολόγιο · Επαφές μικρό</string>
+    <string name="w_people_small_d">Γιορτές και γενέθλια των επαφών σου, σε μία λωρίδα</string>
 </resources>

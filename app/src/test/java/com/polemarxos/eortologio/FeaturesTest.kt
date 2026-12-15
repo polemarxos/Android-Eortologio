@@ -40,7 +40,7 @@ class FeaturesTest {
 
     @Test fun listsCoverTheWholeYear() {
         for (k in WKind.entries) assertEquals(365, k.defaults.days)
-        assertEquals(2, WKind.entries.size)
+        assertEquals(4, WKind.entries.size)
         // options saved by 1.1.0 (14 days) become a whole year
         assertEquals(365, WOptions.parse("""{"days":14,"style":"BLUE"}""", WKind.PEOPLE.defaults).days)
         // the old "Μπλε" preset becomes the blue colour, solid, with frame

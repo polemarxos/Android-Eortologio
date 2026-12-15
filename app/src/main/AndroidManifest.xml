@@ -66,6 +66,15 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_people" />
         </receiver>
 
+        <receiver android:name=".widget.FullSmallWidget" android:exported="true" android:label="@string/w_full_small">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_full_small" />
+        </receiver>
+        <receiver android:name=".widget.PeopleSmallWidget" android:exported="true" android:label="@string/w_people_small">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_people_small" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

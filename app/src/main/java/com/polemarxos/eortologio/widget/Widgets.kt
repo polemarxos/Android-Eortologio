@@ -51,10 +51,13 @@ abstract class BaseWidget(val kind: WKind) : AppWidgetProvider() {
 
 class FullWidget : BaseWidget(WKind.FULL)
 class PeopleWidget : BaseWidget(WKind.PEOPLE)
+class FullSmallWidget : BaseWidget(WKind.FULL_SMALL)
+class PeopleSmallWidget : BaseWidget(WKind.PEOPLE_SMALL)
 
 object Widgets {
     val providers: Map<WKind, Class<out BaseWidget>> = mapOf(
         WKind.FULL to FullWidget::class.java, WKind.PEOPLE to PeopleWidget::class.java,
+        WKind.FULL_SMALL to FullSmallWidget::class.java, WKind.PEOPLE_SMALL to PeopleSmallWidget::class.java,
     )
 
     fun kindOf(context: Context, id: Int): WKind? {
@@ -98,7 +101,12 @@ object Widgets {
     /** Builds one widget with its options. [people] can be given (previews, tests); else read from contacts. */
     fun render(context: Context, kind: WKind, o: WOptions, today: LocalDate, people: List<Person>? = null, id: Int = 0): RemoteViews {
         val preview = people != null || id == 0
-        val layout = if (kind == WKind.FULL) R.layout.widget_full else R.layout.widget_list
+        val layout = when (kind) {
+            WKind.FULL -> R.layout.widget_full
+            WKind.FULL_SMALL -> R.layout.widget_full_small
+            WKind.PEOPLE -> R.layout.widget_list
+            WKind.PEOPLE_SMALL -> R.layout.widget_list_small
+        }
         val v = RemoteViews(context.packageName, layout)
         val c = colorsOf(o)
         v.setInt(R.id.w_bg, "setColorFilter", 0xFF000000.toInt() or o.bg)
@@ -150,11 +158,27 @@ object Widgets {
                     text(R.id.w_next, next, 11f, c.accent)
                 }
             }
-            WKind.PEOPLE -> {
+            WKind.FULL_SMALL -> {
+                text(R.id.w_date, Fmt.long(today) + (day.holiday?.let { " · $it" } ?: ""), 12f, c.accent)
+                text(R.id.w_title, if (o.saint) day.title else null, 13f, c.text)
+                text(R.id.w_names, if (o.names) "Γιορτάζουν: $namesText" else null, 12f, c.text)
+                val icon = if (o.icon) day.saints.firstOrNull()?.let { SaintImages.cached(context, it.key, 240) }?.let { small(it) } else null
+                if (icon != null) { v.setImageViewBitmap(R.id.w_icon, icon); v.setViewVisibility(R.id.w_icon, View.VISIBLE) }
+                else v.setViewVisibility(R.id.w_icon, View.GONE)
+                val showPeople = o.nameDays || o.birthdays
+                v.setViewVisibility(R.id.w_div, if (showPeople) View.VISIBLE else View.GONE)
+                v.setInt(R.id.w_div, "setBackgroundColor", (c.accent and 0x00FFFFFF) or 0x80000000.toInt())
+                if (showPeople && !preview) list(context, v, id, empty(o.nameDays, o.birthdays, o.days), c, o)
+                else if (showPeople) {
+                    val list = events(o.days, o.nameDays, o.birthdays)
+                    text(R.id.w_people, if (list.isEmpty()) empty(o.nameDays, o.birthdays, o.days) else lines(list, today, o.age, 3), 12f, c.text)
+                } else text(R.id.w_people, null, 12f, c.text)
+            }
+            WKind.PEOPLE, WKind.PEOPLE_SMALL -> {
                 val (nd, bd) = listKinds(kind, o)
                 val title = (if (nd && bd) "Γιορτές και γενέθλια" else if (bd) "Γενέθλια" else "Γιορτές επαφών") +
                     if (o.days >= 365) " · όλο το έτος" else ""
-                text(R.id.w_date, title, 13f, c.accent)
+                text(R.id.w_date, title, if (kind == WKind.PEOPLE_SMALL) 11f else 13f, c.accent)
                 if (!preview) list(context, v, id, if (ContactsRepo.allowed(context) || Prefs(context).manual.isNotEmpty())
                     empty(nd, bd, o.days) else "Άνοιξε την εφαρμογή για να επιτρέψεις την πρόσβαση στις επαφές", c, o)
                 else {
@@ -162,7 +186,7 @@ object Widgets {
                     text(R.id.w_people, when {
                         all.isEmpty() -> "Άνοιξε την εφαρμογή για να επιτρέψεις την πρόσβαση στις επαφές"
                         list.isEmpty() -> empty(nd, bd, o.days)
-                        else -> lines(list, today, o.age, 8)
+                        else -> lines(list, today, o.age, if (kind == WKind.PEOPLE_SMALL) 2 else 8)
                     }, 13f, c.text)
                 }
             }
