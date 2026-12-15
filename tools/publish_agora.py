@@ -75,7 +75,8 @@ def main():
     apps_path = os.path.join(store, "apps.json")
     raw = open(apps_path, encoding="utf-8").read()
     apps = json.loads(raw)
-    if json.dumps(apps, indent=2, ensure_ascii=False) + "\n" != raw:
+    apps_nl = "\n" if raw.endswith("\n") else ""   # keep the file's own ending (other chats may save it without one)
+    if json.dumps(apps, indent=2, ensure_ascii=False) != raw.rstrip("\n"):
         sys.exit("apps.json is not in the expected format – not touching it")
     entry = next((x for x in apps if x.get("id") == ID), None)
     if entry is not None:
@@ -147,7 +148,7 @@ def main():
         entry["versionName"] = name
         entry.update(listing)  # this app's own listing text (name, genre, description)
     with open(apps_path, "w", encoding="utf-8") as f:
-        f.write(json.dumps(apps, indent=2, ensure_ascii=False) + "\n")
+        f.write(json.dumps(apps, indent=2, ensure_ascii=False) + apps_nl)
 
     files = [f"{ID}.apk", f"Icons/{ID}.png", f"Images/{ID}", f"changelogs/{ID}.json", f"sources/{ID}-source.zip", "apps.json"]
 
@@ -157,7 +158,8 @@ def main():
     hub = json.loads(hub_raw)
     news_id = "eortologio-new"
     if entry is None and not any(n.get("id") == news_id for n in hub.get("news", [])):
-        if json.dumps(hub, indent=2, ensure_ascii=False) + "\n" != hub_raw:
+        hub_nl = "\n" if hub_raw.endswith("\n") else ""
+        if json.dumps(hub, indent=2, ensure_ascii=False) != hub_raw.rstrip("\n"):
             sys.exit("hub.json is not in the expected format – not touching it")
         hub["news"].insert(0, {
             "id": news_id,
@@ -169,7 +171,7 @@ def main():
             "kind": "new",
         })
         with open(hub_path, "w", encoding="utf-8") as f:
-            f.write(json.dumps(hub, indent=2, ensure_ascii=False) + "\n")
+            f.write(json.dumps(hub, indent=2, ensure_ascii=False) + hub_nl)
         files.append("hub.json")
     sh("git", "add", "--", *files, cwd=store)
     # Safety: nothing else may be staged.
