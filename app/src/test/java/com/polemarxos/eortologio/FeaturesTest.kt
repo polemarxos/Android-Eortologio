@@ -146,6 +146,14 @@ class FeaturesTest {
         assertFalse(SaintImages.imageLooksRight("Map_of_Greece.svg"))
     }
 
+    @Test fun commonsIconNames() {
+        assertTrue(SaintImages.iconFile("Saint Eleutherius icon.jpg", "Eleutherius"))
+        assertTrue(SaintImages.iconFile("Menologion of Basil II - Eleutherius of Illyricum.jpg", "Eleutherius"))
+        assertFalse(SaintImages.iconFile("Church of Saint Eleutherius icon wall.jpg", "Eleutherius"))   // a church
+        assertFalse(SaintImages.iconFile("Nicholas icon.jpg", "Eleutherius"))                         // another saint
+        assertFalse(SaintImages.iconFile("Eleutherius portrait.jpg", "Eleutherius"))                  // not an icon
+    }
+
     @Test fun articlesFollowRedirectsInOrder() {
         val json = org.json.JSONObject("""{"query":{"redirects":[{"from":"Άγιος Ελευθέριος","to":"Ελευθέριος (άγιος)"}],
             "pages":[{"title":"Αγία Ελευθερία","missing":true},{"title":"Ελευθέριος (άγιος)","pageimage":"Icon.jpg","description":"άγιος","categories":[{"title":"Κατηγορία:Άγιοι"}]}]}}""")

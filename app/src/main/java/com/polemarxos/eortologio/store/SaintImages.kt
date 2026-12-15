@@ -31,13 +31,17 @@ data class Article(val title: String, val image: String?, val description: Strin
  */
 object SaintImages {
     private const val UA = "Eortologio/${BuildConfig.VERSION_NAME} (Android; https://github.com/polemarxos/Android-Eortologio)"
-    private const val RETRY_MS = 7L * 24 * 3600 * 1000
+    private const val RETRY_MS = 24L * 3600 * 1000
     /** Raise when the choosing rules change: older downloads are deleted and looked up again. */
-    private const val RULES = 2
+    private const val RULES = 3
     private val locks = HashMap<String, Mutex>()
 
     /** Off for screenshots and tests (no network there). */
     @Volatile var enabled = true
+
+    /** Why the last lookup of a saint gave no picture (shown on the saint's page). */
+    val problems = java.util.concurrent.ConcurrentHashMap<String, String>()
+    const val NOT_FOUND = "Δεν υπάρχει ελεύθερη εικόνα αυτού του αγίου στη Wikipedia."
 
     // ---------- Choosing (pure, tested) ----------
 
@@ -170,6 +174,11 @@ object SaintImages {
         if (o.optBoolean("none")) null else ImageInfo(o.getString("file"), o.optString("license"), o.optString("artist"), o.optString("page"))
     }.getOrNull()
 
+    /** "Ξαναδοκίμασε": forget that nothing was found. */
+    fun retry(context: Context, key: String) {
+        meta(context, key).delete(); problems.remove(key)
+    }
+
     /** "Λάθος εικόνα": never show a picture for this saint again. */
     fun hide(context: Context, key: String) {
         file(context, key).delete()
@@ -184,14 +193,24 @@ object SaintImages {
             cached(context, s.key)?.let { return@withLock it }
             if (!enabled || hiddenFile(context, s.key).exists()) return@withLock null
             val m = meta(context, s.key)
-            if (m.exists() && System.currentTimeMillis() - m.lastModified() < RETRY_MS) return@withLock null
-            val found = runCatching { find(s) }.getOrElse { return@withLock null }   // offline: try again later
+            if (m.exists() && System.currentTimeMillis() - m.lastModified() < RETRY_MS) {
+                problems[s.key] = NOT_FOUND; return@withLock null
+            }
+            val found = runCatching { find(s) }.getOrElse {   // no connection: try again next time
+                problems[s.key] = "Δεν έγινε σύνδεση με τη Wikipedia (${it.message ?: it.javaClass.simpleName}). " +
+                    "Έλεγξε το internet, ή αν κάποιο firewall ή VPN μπλοκάρει το Εορτολόγιο."
+                return@withLock null
+            }
             if (found == null) {
+                problems[s.key] = NOT_FOUND
                 m.writeText(JSONObject().put("none", true).toString()); return@withLock null
             }
             val (thumb, info) = found
-            val bytes = runCatching { get(thumb) }.getOrNull() ?: return@withLock null
+            val bytes = runCatching { get(thumb) }.getOrElse {
+                problems[s.key] = "Η εικόνα δεν κατέβηκε (${it.message}). Ξαναδοκίμασε."; return@withLock null
+            }
             val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@withLock null
+            problems.remove(s.key)
             file(context, s.key).writeBytes(bytes)
             m.writeText(JSONObject().put("file", info.file).put("license", info.license).put("artist", info.artist).put("page", info.page).toString())
             bmp
@@ -247,22 +266,67 @@ object SaintImages {
             "&clshow=!hidden&cllimit=max&titles=${enc(titles.joinToString("|"))}")
         for (a in parseArticles(r, titles)) {
             if (!isAbout(s, a)) continue
-            // the article's picture, else the saint's picture on Wikidata
-            val files = listOfNotNull(a.image, a.wikidata?.let { runCatching { wikidataImage(it) }.getOrNull() }).distinct()
-            for (f in files) {
-                if (!imageLooksRight(f)) continue
-                val (thumb, info) = commons(f) ?: continue
-                return thumb to info.copy(page = "https://el.wikipedia.org/wiki/" + enc(a.title.replace(' ', '_')))
-            }
+            val page = "https://el.wikipedia.org/wiki/" + enc(a.title.replace(' ', '_'))
+            // 1. the Greek article's picture
+            a.image?.let { pick(it, page) }?.let { return it }
+            val item = a.wikidata?.let { runCatching { wikidata(it) }.getOrNull() } ?: continue
+            // 2. the saint's picture on Wikidata
+            for (f in item.images) pick(f, page)?.let { return it }
+            // 3. the English Wikipedia article's picture
+            item.enTitle?.let { t -> runCatching { enImage(t) }.getOrNull() }?.let { pick(it, page) }?.let { return it }
+            // 4. an icon of the saint on Wikimedia Commons, by the English name
+            item.enName?.let { n -> runCatching { commonsIcon(n) }.getOrNull() }?.let { pick(it, page) }?.let { return it }
         }
         return null
     }
 
-    /** The "image" (P18) of a Wikidata item, a Commons file name. */
-    private fun wikidataImage(id: String): String? {
-        val r = json("https://www.wikidata.org/w/api.php?action=wbgetclaims&format=json&property=P18&entity=${enc(id)}")
-        return r.optJSONObject("claims")?.optJSONArray("P18")?.optJSONObject(0)?.optJSONObject("mainsnak")
-            ?.optJSONObject("datavalue")?.optString("value")?.ifEmpty { null }
+    private fun pick(file: String, page: String): Pair<String, ImageInfo>? {
+        if (!imageLooksRight(file)) return null
+        val (thumb, info) = runCatching { commons(file) }.getOrNull() ?: return null
+        return thumb to info.copy(page = page)
+    }
+
+    private class Item(val images: List<String>, val enTitle: String?, val enName: String?)
+
+    /** A Wikidata item: its pictures (P18), English Wikipedia article and English name. */
+    private fun wikidata(id: String): Item {
+        val e = json("https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=claims|sitelinks|labels" +
+            "&languages=en&sitefilter=enwiki&ids=${enc(id)}").getJSONObject("entities").getJSONObject(id)
+        val p18 = e.optJSONObject("claims")?.optJSONArray("P18")
+        val images = (0 until (p18?.length() ?: 0)).mapNotNull {
+            p18!!.optJSONObject(it)?.optJSONObject("mainsnak")?.optJSONObject("datavalue")?.optString("value")?.ifEmpty { null }
+        }
+        val en = e.optJSONObject("sitelinks")?.optJSONObject("enwiki")?.optString("title")?.ifEmpty { null }
+        val label = e.optJSONObject("labels")?.optJSONObject("en")?.optString("value")?.ifEmpty { null }
+        return Item(images, en, label)
+    }
+
+    private fun enImage(title: String): String? {
+        val r = json("https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1" +
+            "&prop=pageimages&piprop=name&titles=${enc(title)}")
+        return r.optJSONObject("query")?.optJSONArray("pages")?.optJSONObject(0)?.optString("pageimage")?.ifEmpty { null }
+    }
+
+    /** A Commons file whose name says it is an icon (or fresco, mosaic, miniature) of this saint. */
+    private fun commonsIcon(enName: String): String? {
+        val name = enName.replace(Regex("^(Saint|St\\.?) "), "").substringBefore(" of ").substringBefore(" and ").trim()
+        if (name.length < 3) return null
+        val r = json("https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&list=search" +
+            "&srnamespace=6&srlimit=15&srsearch=${enc("intitle:\"$name\" icon filetype:bitmap")}")
+        val hits = r.optJSONObject("query")?.optJSONArray("search") ?: return null
+        for (i in 0 until hits.length()) {
+            val t = hits.getJSONObject(i).optString("title").removePrefix("File:")
+            if (iconFile(t, name)) return t
+        }
+        return null
+    }
+
+    /** Is this Commons file name an icon-like picture of the saint called [name]? */
+    fun iconFile(file: String, name: String): Boolean {
+        val f = file.lowercase()
+        val stem = name.lowercase().take(5)
+        return f.contains(stem) && listOf("icon", "ikon", "fresco", "mosaic", "menologion", "miniature", "εικόνα", "αγιογραφ").any { f.contains(it) } &&
+            imageLooksRight(file)
     }
 
     /** Thumbnail URL and licence of a Commons file; null for files that are not on Commons or not free. */

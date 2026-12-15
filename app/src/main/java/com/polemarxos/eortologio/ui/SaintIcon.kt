@@ -65,9 +65,18 @@ fun SaintPicture(s: Saint, modifier: Modifier = Modifier) {
     val (bmp, loading) = rememberSaintImage(s, reload)
     val shape = RoundedCornerShape(14.dp)
     if (bmp == null) {
-        if (loading) Box(modifier.size(160.dp, 200.dp).clip(shape).background(MaterialTheme.colorScheme.secondaryContainer)
-            .border(2.dp, Byz.gold, shape), contentAlignment = Alignment.Center) {
-            Text("☦", style = MaterialTheme.typography.headlineMedium, color = Byz.gold)
+        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(140.dp, 170.dp).clip(shape).background(MaterialTheme.colorScheme.secondaryContainer)
+                .border(2.dp, Byz.gold, shape), contentAlignment = Alignment.Center) {
+                Text(if (loading) "…" else "☦", style = MaterialTheme.typography.headlineMedium, color = Byz.gold)
+            }
+            if (!loading) {
+                SaintImages.problems[s.key]?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+                }
+                TextButton(onClick = { SaintImages.retry(context, s.key); reload++ }) { Text("Ξαναδοκίμασε") }
+            }
         }
         return
     }
