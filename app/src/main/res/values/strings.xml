@@ -1,17 +1,7 @@
 <resources>
     <string name="app_name">Εορτολόγιο</string>
-    <string name="w_names">Εορτολόγιο · Ονόματα</string>
-    <string name="w_day">Εορτολόγιο · Ημέρα</string>
     <string name="w_full">Εορτολόγιο · Αναλυτικό</string>
     <string name="w_people">Εορτολόγιο · Επαφές</string>
-    <string name="w_namedays">Εορτολόγιο · Γιορτές επαφών</string>
-    <string name="w_birthdays">Εορτολόγιο · Γενέθλια</string>
-    <string name="w_week">Εορτολόγιο · Εβδομάδα</string>
-    <string name="w_names_d">Ποιοι γιορτάζουν σήμερα</string>
-    <string name="w_day_d">Άγιος, ονόματα και νηστεία</string>
     <string name="w_full_d">Όλα για σήμερα, ήλιος, σελήνη και οι επαφές σου</string>
     <string name="w_people_d">Γιορτές και γενέθλια των επαφών σου</string>
-    <string name="w_namedays_d">Μόνο οι γιορτές των επαφών σου</string>
-    <string name="w_birthdays_d">Γενέθλια των επαφών σου, με την ηλικία</string>
-    <string name="w_week_d">Οι επόμενες επτά ημέρες</string>
 </resources>

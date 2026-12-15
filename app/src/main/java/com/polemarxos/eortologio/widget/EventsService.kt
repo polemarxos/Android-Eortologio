@@ -24,7 +24,7 @@ class EventsService : RemoteViewsService() {
         private var rows: List<PersonEvent> = emptyList()
         private var today: LocalDate = LocalDate.now()
         private var o = WOptions()
-        private var colors = Widgets.colorsOf(WStyle.BYZANTINE)
+        private var colors = Widgets.colorsOf(WOptions())
 
         override fun onCreate() {}
         override fun onDestroy() {}
@@ -32,7 +32,7 @@ class EventsService : RemoteViewsService() {
         override fun onDataSetChanged() {
             val kind = Widgets.kindOf(context, id) ?: WKind.PEOPLE
             o = WidgetStore.get(context, id, kind)
-            colors = Widgets.colorsOf(o.style)
+            colors = Widgets.colorsOf(o)
             today = LocalDate.now()
             val (nd, bd) = Widgets.listKinds(kind, o)
             rows = Events.upcoming(App.calendar(context), ContactsRepo.people(context), today, o.days)

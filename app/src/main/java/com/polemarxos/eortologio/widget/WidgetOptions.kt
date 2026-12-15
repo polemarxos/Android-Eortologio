@@ -13,30 +13,33 @@ enum class WKind(
     /** Preview size in dp. */
     val previewW: Int, val previewH: Int,
 ) {
-    NAMES("Ονόματα", "Ποιοι γιορτάζουν σήμερα", setOf(Opt.SAINT),
-        WOptions(saint = false), 180, 64),
-    DAY("Ημέρα", "Άγιος, ονόματα και νηστεία", setOf(Opt.ICON, Opt.SAINT, Opt.NAMES, Opt.FAST, Opt.SKY),
-        WOptions(), 260, 105),
     FULL("Αναλυτικό", "Όλα για σήμερα και οι γιορτές και τα γενέθλια των επαφών σου",
         setOf(Opt.ICON, Opt.SAINT, Opt.NAMES, Opt.FAST, Opt.SKY, Opt.NAMEDAYS, Opt.BIRTHDAYS, Opt.AGE, Opt.DAYS, Opt.NEXT),
         WOptions(sky = true, days = 365), 330, 245),
     PEOPLE("Επαφές", "Γιορτές και γενέθλια των επαφών σου", setOf(Opt.NAMEDAYS, Opt.BIRTHDAYS, Opt.AGE, Opt.DAYS),
         WOptions(days = 365), 330, 180),
-    NAMEDAYS("Γιορτές επαφών", "Μόνο οι γιορτές των επαφών σου", setOf(Opt.DAYS),
-        WOptions(days = 365, birthdays = false), 330, 175),
-    BIRTHDAYS("Γενέθλια", "Μόνο τα γενέθλια των επαφών σου, με την ηλικία", setOf(Opt.AGE, Opt.DAYS),
-        WOptions(days = 365, nameDays = false), 330, 140),
-    WEEK("Εβδομάδα", "Οι επόμενες ημέρες με τα ονόματά τους", setOf(Opt.NAMEDAYS, Opt.BIRTHDAYS, Opt.ROWS),
-        WOptions(nameDays = false, birthdays = false, days = 7), 330, 175),
 }
 
 enum class Opt(val label: String) {
     ICON("Εικόνα του αγίου"), SAINT("Άγιος της ημέρας"), NAMES("Ονόματα που γιορτάζουν"), FAST("Νηστεία"),
     SKY("Ήλιος και σελήνη"), NAMEDAYS("Γιορτές επαφών"), BIRTHDAYS("Γενέθλια επαφών"), AGE("Ηλικία στα γενέθλια"),
-    DAYS("Πόσο μπροστά"), ROWS("Πόσες ημέρες"), NEXT("Επόμενη μεγάλη γιορτή"),
+    DAYS("Πόσο μπροστά"), NEXT("Επόμενη μεγάλη γιορτή"),
 }
 
-enum class WStyle(val label: String) { BYZANTINE("Βυζαντινό"), BLUE("Μπλε"), DARK("Σκούρο"), LIGHT("Περγαμηνή"), CLEAR("Διάφανο") }
+/** Old colour presets (1.1–1.2), still read from saved options. */
+enum class WStyle(val color: Int, val alpha: Int) {
+    BYZANTINE(0x7A1626, 95), BLUE(0x1D3A5C, 95), DARK(0x1D1614, 93), LIGHT(0xFBF3E2, 96), CLEAR(0x000000, 40),
+}
+
+/** Background colours offered in the widget settings. */
+val widgetColors = listOf(
+    "Βυζαντινό κόκκινο" to 0x7A1626, "Μπορντό" to 0x4A0C16, "Μπλε" to 0x1D3A5C, "Μπλε νύχτας" to 0x0A1626,
+    "Πράσινο" to 0x1E4D3A, "Μωβ" to 0x3E2357, "Γκρι" to 0x3A3A3A, "Μαύρο" to 0x000000,
+    "Περγαμηνή" to 0xFBF3E2, "Λευκό" to 0xFFFFFF,
+)
+
+/** Text colour: chosen by the background, or always light / dark. */
+enum class TextTone(val label: String) { AUTO("Αυτόματα"), LIGHT("Ανοιχτά"), DARK("Σκούρα") }
 
 data class WOptions(
     val icon: Boolean = true,
@@ -49,23 +52,44 @@ data class WOptions(
     val age: Boolean = true,
     val next: Boolean = true,
     val days: Int = 7,
-    val style: WStyle = WStyle.BYZANTINE,
+    /** Background colour (RGB) and its opacity in percent (0 = see-through, 100 = solid). */
+    val bg: Int = 0x7A1626,
+    val opacity: Int = 95,
+    /** Gold frame around the widget. */
+    val frame: Boolean = true,
+    val tone: TextTone = TextTone.AUTO,
     /** Text size: 0.85, 1 or 1.2 */
     val text: Float = 1f,
 ) {
+    /** Light letters? (dark or see-through background) */
+    val lightText: Boolean get() = when (tone) {
+        TextTone.LIGHT -> true
+        TextTone.DARK -> false
+        TextTone.AUTO -> opacity < 35 || luminance(bg) < 0.5
+    }
+
     fun json(): String = JSONObject().put("icon", icon).put("saint", saint).put("names", names).put("fast", fast).put("sky", sky)
         .put("nameDays", nameDays).put("birthdays", birthdays).put("age", age).put("next", next).put("days", days)
-        .put("style", style.name).put("text", text.toDouble()).put("v", 2).toString()
+        .put("bg", bg).put("opacity", opacity).put("frame", frame).put("tone", tone.name).put("text", text.toDouble()).put("v", 2).toString()
 
     companion object {
+        fun luminance(rgb: Int): Double {
+            fun ch(v: Int) = (v / 255.0).let { if (it <= 0.03928) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }
+            return 0.2126 * ch(rgb shr 16 and 0xFF) + 0.7152 * ch(rgb shr 8 and 0xFF) + 0.0722 * ch(rgb and 0xFF)
+        }
+
         fun parse(s: String, d: WOptions): WOptions = runCatching {
             val o = JSONObject(s)
+            val old = runCatching { WStyle.valueOf(o.getString("style")) }.getOrNull()
             WOptions(
                 o.optBoolean("icon", d.icon), o.optBoolean("saint", d.saint), o.optBoolean("names", d.names), o.optBoolean("fast", d.fast),
                 o.optBoolean("sky", d.sky), o.optBoolean("nameDays", d.nameDays), o.optBoolean("birthdays", d.birthdays),
                 // before 1.2.0 lists stopped after a few days; now they cover the whole year
                 o.optBoolean("age", d.age), o.optBoolean("next", d.next), if (o.optInt("v") < 2) d.days else o.optInt("days", d.days),
-                runCatching { WStyle.valueOf(o.getString("style")) }.getOrDefault(d.style), o.optDouble("text", d.text.toDouble()).toFloat(),
+                o.optInt("bg", old?.color ?: d.bg), o.optInt("opacity", old?.alpha ?: d.opacity),
+                o.optBoolean("frame", if (old != null) old != WStyle.CLEAR else d.frame),
+                runCatching { TextTone.valueOf(o.getString("tone")) }.getOrDefault(d.tone),
+                o.optDouble("text", d.text.toDouble()).toFloat(),
             )
         }.getOrDefault(d)
     }

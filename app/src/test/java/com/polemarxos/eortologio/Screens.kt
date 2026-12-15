@@ -21,7 +21,6 @@ import com.polemarxos.eortologio.ui.Tab
 import com.polemarxos.eortologio.ui.WishTarget
 import com.polemarxos.eortologio.store.SaintImages
 import com.polemarxos.eortologio.widget.WKind
-import com.polemarxos.eortologio.widget.WStyle
 import com.polemarxos.eortologio.widget.WidgetConfigScreen
 import com.polemarxos.eortologio.widget.Widgets
 import org.junit.Rule
@@ -133,11 +132,10 @@ class Screens {
         val ctx = ApplicationProvider.getApplicationContext<Application>()
         val dm = ctx.resources.displayMetrics
         val variants = WKind.entries.map { it.name.lowercase() to (it to it.defaults) } + listOf(
-            "full-light" to (WKind.FULL to WKind.FULL.defaults.copy(style = WStyle.LIGHT)),
-            "full-clear-big" to (WKind.FULL to WKind.FULL.defaults.copy(style = WStyle.CLEAR, text = 1.2f)),
-            "birthdays-blue" to (WKind.BIRTHDAYS to WKind.BIRTHDAYS.defaults.copy(style = WStyle.BLUE)),
-            "week-contacts" to (WKind.WEEK to WKind.WEEK.defaults.copy(nameDays = true, birthdays = true, style = WStyle.DARK)),
-            "day-small" to (WKind.DAY to WKind.DAY.defaults.copy(sky = true, text = 0.85f)),
+            "full-light" to (WKind.FULL to WKind.FULL.defaults.copy(bg = 0xFBF3E2)),
+            "full-clear-big" to (WKind.FULL to WKind.FULL.defaults.copy(bg = 0x000000, opacity = 35, frame = false, text = 1.2f)),
+            "people-blue-birthdays" to (WKind.PEOPLE to WKind.PEOPLE.defaults.copy(bg = 0x1D3A5C, nameDays = false)),
+            "people-white-half" to (WKind.PEOPLE to WKind.PEOPLE.defaults.copy(bg = 0xFFFFFF, opacity = 70, text = 0.85f)),
         )
         for ((name, kv) in variants) {
             val (kind, o) = kv

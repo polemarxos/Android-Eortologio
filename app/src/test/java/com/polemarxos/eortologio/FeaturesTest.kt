@@ -12,7 +12,6 @@ import com.polemarxos.eortologio.store.SaintImages
 import com.polemarxos.eortologio.store.ThemeMode
 import com.polemarxos.eortologio.widget.WKind
 import com.polemarxos.eortologio.widget.WOptions
-import com.polemarxos.eortologio.widget.WStyle
 import com.polemarxos.eortologio.widget.WidgetStore
 import com.polemarxos.eortologio.widget.Widgets
 import org.junit.Assert.assertEquals
@@ -31,21 +30,30 @@ class FeaturesTest {
     private val app get() = ApplicationProvider.getApplicationContext<Application>()
 
     @Test fun widgetOptionsAreKeptPerWidget() {
-        val o = WOptions(icon = false, sky = true, birthdays = false, days = 30, style = WStyle.LIGHT, text = 1.2f)
+        val o = WOptions(icon = false, sky = true, birthdays = false, days = 30, bg = 0xFBF3E2, opacity = 60, frame = false, text = 1.2f)
         WidgetStore.put(app, 7, o)
         assertEquals(o, WidgetStore.get(app, 7, WKind.FULL))
-        assertEquals(WKind.BIRTHDAYS.defaults, WidgetStore.get(app, 8, WKind.BIRTHDAYS))
+        assertEquals(WKind.PEOPLE.defaults, WidgetStore.get(app, 8, WKind.PEOPLE))
         WidgetStore.remove(app, 7)
         assertEquals(WKind.FULL.defaults, WidgetStore.get(app, 7, WKind.FULL))
     }
 
     @Test fun listsCoverTheWholeYear() {
-        for (k in listOf(WKind.PEOPLE, WKind.NAMEDAYS, WKind.BIRTHDAYS, WKind.FULL)) assertEquals(365, k.defaults.days)
+        for (k in WKind.entries) assertEquals(365, k.defaults.days)
+        assertEquals(2, WKind.entries.size)
         // options saved by 1.1.0 (14 days) become a whole year
-        assertEquals(365, WOptions.parse("""{"days":14,"style":"BLUE"}""", WKind.NAMEDAYS.defaults).days)
-        assertEquals(WStyle.BLUE, WOptions.parse("""{"days":14,"style":"BLUE"}""", WKind.NAMEDAYS.defaults).style)
+        assertEquals(365, WOptions.parse("""{"days":14,"style":"BLUE"}""", WKind.PEOPLE.defaults).days)
+        // the old "Μπλε" preset becomes the blue colour, solid, with frame
+        val old = WOptions.parse("""{"days":14,"style":"BLUE"}""", WKind.PEOPLE.defaults)
+        assertEquals(0x1D3A5C, old.bg); assertEquals(95, old.opacity); assertTrue(old.frame)
+        assertFalse(WOptions.parse("""{"style":"CLEAR"}""", WKind.PEOPLE.defaults).frame)
+        // letters follow the background
+        assertTrue(WOptions(bg = 0x1D3A5C).lightText)
+        assertFalse(WOptions(bg = 0xFFFFFF).lightText)
+        assertTrue(WOptions(bg = 0xFFFFFF, opacity = 10).lightText)
+        assertFalse(WOptions(bg = 0x000000, tone = com.polemarxos.eortologio.widget.TextTone.DARK).lightText)
         // a choice made now is kept
-        assertEquals(30, WOptions.parse(WOptions(days = 30).json(), WKind.NAMEDAYS.defaults).days)
+        assertEquals(30, WOptions.parse(WOptions(days = 30).json(), WKind.PEOPLE.defaults).days)
         // a whole year of events, in date order
         val people = (1..300).map { Person("c:$it", "Επαφή $it", listOf("Γιώργος", "Μαρία", "Νίκος", "Ελένη", "Κώστας")[it % 5]) }
         val t = System.currentTimeMillis()
@@ -101,8 +109,8 @@ class FeaturesTest {
     @Test fun everyWidgetRendersInEveryStyle() {
         SaintImages.enabled = false
         val people = listOf(Person("c:1", "Λευτέρης Π.", "Λευτέρης", birthday = MonthDay.of(12, 20), birthYear = 1980))
-        for (k in WKind.entries) for (s in WStyle.entries) for (t in listOf(0.85f, 1.2f))
-            Widgets.render(app, k, k.defaults.copy(style = s, text = t), LocalDate.of(2026, 12, 15), people)
+        for (k in WKind.entries) for ((_, c) in com.polemarxos.eortologio.widget.widgetColors) for (t in listOf(0.85f, 1.2f))
+            for (op in listOf(0, 50, 100)) Widgets.render(app, k, k.defaults.copy(bg = c, opacity = op, text = t), LocalDate.of(2026, 12, 15), people)
     }
 
     @Test fun pictureCandidates() {

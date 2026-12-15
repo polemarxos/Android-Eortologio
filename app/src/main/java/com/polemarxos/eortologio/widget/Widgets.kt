@@ -49,19 +49,12 @@ abstract class BaseWidget(val kind: WKind) : AppWidgetProvider() {
     override fun onDeleted(context: Context, ids: IntArray) { for (id in ids) WidgetStore.remove(context, id) }
 }
 
-class NamesWidget : BaseWidget(WKind.NAMES)
-class DayWidget : BaseWidget(WKind.DAY)
 class FullWidget : BaseWidget(WKind.FULL)
 class PeopleWidget : BaseWidget(WKind.PEOPLE)
-class NameDaysWidget : BaseWidget(WKind.NAMEDAYS)
-class BirthdaysWidget : BaseWidget(WKind.BIRTHDAYS)
-class WeekWidget : BaseWidget(WKind.WEEK)
 
 object Widgets {
     val providers: Map<WKind, Class<out BaseWidget>> = mapOf(
-        WKind.NAMES to NamesWidget::class.java, WKind.DAY to DayWidget::class.java, WKind.FULL to FullWidget::class.java,
-        WKind.PEOPLE to PeopleWidget::class.java, WKind.NAMEDAYS to NameDaysWidget::class.java,
-        WKind.BIRTHDAYS to BirthdaysWidget::class.java, WKind.WEEK to WeekWidget::class.java,
+        WKind.FULL to FullWidget::class.java, WKind.PEOPLE to PeopleWidget::class.java,
     )
 
     fun kindOf(context: Context, id: Int): WKind? {
@@ -91,31 +84,28 @@ object Widgets {
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(id)))
     }
 
-    class Colors(val bg: Int, val accent: Int, val text: Int, val sub: Int)
+    class Colors(val accent: Int, val text: Int, val sub: Int)
 
-    fun colorsOf(s: WStyle) = colors(s)
+    fun colorsOf(o: WOptions) = if (o.lightText) Colors(0xFFE8C878.toInt(), 0xFFFFF8EC.toInt(), 0xFFE0CFB0.toInt())
+        else Colors(0xFF8E1B2C.toInt(), 0xFF2A1A12.toInt(), 0xFF5B4A3B.toInt())
 
-    private fun colors(s: WStyle) = when (s) {
-        WStyle.BYZANTINE -> Colors(R.drawable.widget_bg, 0xFFE8C878.toInt(), 0xFFFFF8EC.toInt(), 0xFFE0CFB0.toInt())
-        WStyle.BLUE -> Colors(R.drawable.widget_bg_blue, 0xFFE8C878.toInt(), 0xFFF4F8FC.toInt(), 0xFFC9D6E3.toInt())
-        WStyle.DARK -> Colors(R.drawable.widget_bg_dark, 0xFFE8C878.toInt(), 0xFFF1E6D8.toInt(), 0xFFBFB2A3.toInt())
-        WStyle.LIGHT -> Colors(R.drawable.widget_bg_light, 0xFF8E1B2C.toInt(), 0xFF2A1A12.toInt(), 0xFF5B4A3B.toInt())
-        WStyle.CLEAR -> Colors(R.drawable.widget_bg_clear, 0xFFF5D78A.toInt(), 0xFFFFFFFF.toInt(), 0xFFEEEEEE.toInt())
-    }
+    private fun settingsIntent(context: Context, id: Int) = PendingIntent.getActivity(context, 1000 + id,
+        Intent(context, WidgetConfigActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            .setData(android.net.Uri.parse("eortologio://settings/$id"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
     /** Builds one widget with its options. [people] can be given (previews, tests); else read from contacts. */
     fun render(context: Context, kind: WKind, o: WOptions, today: LocalDate, people: List<Person>? = null, id: Int = 0): RemoteViews {
         val preview = people != null || id == 0
-        val layout = when (kind) {
-            WKind.NAMES -> R.layout.widget_names
-            WKind.DAY -> R.layout.widget_day
-            WKind.FULL -> R.layout.widget_full
-            WKind.WEEK -> R.layout.widget_week
-            else -> R.layout.widget_list
-        }
+        val layout = if (kind == WKind.FULL) R.layout.widget_full else R.layout.widget_list
         val v = RemoteViews(context.packageName, layout)
-        val c = colors(o.style)
-        v.setInt(R.id.w_root, "setBackgroundResource", c.bg)
+        val c = colorsOf(o)
+        v.setInt(R.id.w_bg, "setColorFilter", 0xFF000000.toInt() or o.bg)
+        v.setInt(R.id.w_bg, "setImageAlpha", (o.opacity.coerceIn(0, 100) * 255 / 100))
+        v.setViewVisibility(R.id.w_frame, if (o.frame) View.VISIBLE else View.GONE)
+        v.setInt(R.id.w_settings, "setColorFilter", c.text)
+        if (id != 0) v.setOnClickPendingIntent(R.id.w_settings, settingsIntent(context, id))
         fun text(vid: Int, s: CharSequence?, size: Float, color: Int) {
             if (s.isNullOrBlank()) { v.setViewVisibility(vid, View.GONE); return }
             v.setViewVisibility(vid, View.VISIBLE)
@@ -131,15 +121,9 @@ object Widgets {
         val namesText = if (day.names.isEmpty()) "Δεν γιορτάζει κάποιο όνομα" else day.names.joinToString(", ")
 
         when (kind) {
-            WKind.NAMES -> {
-                text(R.id.w_date, Fmt.long(today), 11f, c.accent)
-                text(R.id.w_names, day.names.joinToString(", ").ifEmpty { day.title }, 15f, c.text)
-                text(R.id.w_title, if (o.saint) day.title else null, 11f, c.sub)
-            }
-            WKind.DAY, WKind.FULL -> {
-                val full = kind == WKind.FULL
-                text(R.id.w_date, Fmt.long(today) + (day.holiday?.let { " · $it" } ?: ""), if (full) 13f else 12f, c.accent)
-                text(R.id.w_title, if (o.saint) (if (full) day.saints.joinToString(" · ") { it.title } else day.title) else null, 14f, c.text)
+            WKind.FULL -> {
+                text(R.id.w_date, Fmt.long(today) + (day.holiday?.let { " · $it" } ?: ""), 13f, c.accent)
+                text(R.id.w_title, if (o.saint) day.saints.joinToString(" · ") { it.title } else null, 14f, c.text)
                 text(R.id.w_names, if (o.names) "Γιορτάζουν: $namesText" else null, 13f, c.text)
                 text(R.id.w_fast, if (o.fast) "Νηστεία: " + day.fast.label else null, 12f, c.sub)
                 val sky = if (o.sky) {
@@ -151,7 +135,7 @@ object Widgets {
                 val icon = if (o.icon) day.saints.firstOrNull()?.let { SaintImages.cached(context, it.key) }?.let { small(it) } else null
                 if (icon != null) { v.setImageViewBitmap(R.id.w_icon, icon); v.setViewVisibility(R.id.w_icon, View.VISIBLE) }
                 else v.setViewVisibility(R.id.w_icon, View.GONE)
-                if (full) {
+                run {
                     val showPeople = o.nameDays || o.birthdays
                     v.setViewVisibility(R.id.w_div, if (showPeople) View.VISIBLE else View.GONE)
                     v.setInt(R.id.w_div, "setBackgroundColor", (c.accent and 0x00FFFFFF) or 0x80000000.toInt())
@@ -166,7 +150,7 @@ object Widgets {
                     text(R.id.w_next, next, 11f, c.accent)
                 }
             }
-            WKind.PEOPLE, WKind.NAMEDAYS, WKind.BIRTHDAYS -> {
+            WKind.PEOPLE -> {
                 val (nd, bd) = listKinds(kind, o)
                 val title = (if (nd && bd) "Γιορτές και γενέθλια" else if (bd) "Γενέθλια" else "Γιορτές επαφών") +
                     if (o.days >= 365) " · όλο το έτος" else ""
@@ -182,20 +166,6 @@ object Widgets {
                     }, 13f, c.text)
                 }
             }
-            WKind.WEEK -> {
-                text(R.id.w_title, "Οι επόμενες ημέρες", 13f, c.accent)
-                val rows = intArrayOf(R.id.w_d0, R.id.w_d1, R.id.w_d2, R.id.w_d3, R.id.w_d4, R.id.w_d5, R.id.w_d6)
-                val count = o.days.coerceIn(3, 7)
-                val evs = if (o.nameDays || o.birthdays) events(count, o.nameDays, o.birthdays).groupBy { it.date } else emptyMap()
-                for ((i, rid) in rows.withIndex()) {
-                    if (i >= count) { v.setViewVisibility(rid, View.GONE); continue }
-                    val d = today.plusDays(i.toLong())
-                    val info = cal.day(d)
-                    val mine = evs[d].orEmpty().joinToString("  ") { (if (it.kind == EventKind.NAMEDAY) "🎉 " else "🎂 ") + short(it.person) }
-                    val names = info.names.take(4).joinToString(", ").ifEmpty { info.title }
-                    text(rid, "${Fmt.dayShort(d)}  $names" + if (mine.isNotEmpty()) "  ·  $mine" else "", 12f, if (i == 0) c.accent else c.text)
-                }
-            }
         }
         v.setOnClickPendingIntent(R.id.w_root, PendingIntent.getActivity(context, 0,
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -204,11 +174,8 @@ object Widgets {
     }
 
     /** Which events a widget lists: (name days, birthdays). */
-    fun listKinds(kind: WKind, o: WOptions): Pair<Boolean, Boolean> = when (kind) {
-        WKind.NAMEDAYS -> true to false
-        WKind.BIRTHDAYS -> false to true
-        else -> o.nameDays to o.birthdays
-    }
+    @Suppress("UNUSED_PARAMETER")
+    fun listKinds(kind: WKind, o: WOptions): Pair<Boolean, Boolean> = o.nameDays to o.birthdays
 
     private fun daysText(days: Int) = if (days >= 365) "τον επόμενο χρόνο" else "τις επόμενες $days ημέρες"
 

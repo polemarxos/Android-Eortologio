@@ -9,6 +9,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Slider
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -123,9 +129,34 @@ fun WidgetConfigScreen(kind: WKind, start: WOptions, people: List<Person>? = nul
             }
 
             Section("Εμφάνιση") {
-                Text("Χρώμα", style = MaterialTheme.typography.labelLarge)
+                Text("Χρώμα φόντου", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.padding(top = 6.dp)) {
+                    for ((label, rgb) in widgetColors) {
+                        val selected = o.bg == rgb
+                        Box(Modifier.size(40.dp).clip(CircleShape).background(Color(0xFF000000.toInt() or rgb))
+                            .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape)
+                            .clickable { o = o.copy(bg = rgb) }
+                            .semantics { contentDescription = label })
+                    }
+                }
+                Text(widgetColors.firstOrNull { it.second == o.bg }?.first ?: "", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Διαφάνεια", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                    Text(if (o.opacity >= 100) "καθόλου" else "${100 - o.opacity}%", style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary)
+                }
+                Slider(value = (100 - o.opacity).toFloat(), onValueChange = { o = o.copy(opacity = 100 - it.toInt()) },
+                    valueRange = 0f..100f, steps = 19)
+                Row(Modifier.fillMaxWidth().clickable { o = o.copy(frame = !o.frame) }, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Χρυσό πλαίσιο", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    Switch(o.frame, { o = o.copy(frame = it) })
+                }
+                Text("Γράμματα", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (s in WStyle.entries) FilterChip(o.style == s, { o = o.copy(style = s) }, { Text(s.label) })
+                    for (t in TextTone.entries) FilterChip(o.tone == t, { o = o.copy(tone = t) }, { Text(t.label) })
                 }
                 Text("Μέγεθος γραμμάτων", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -134,7 +165,7 @@ fun WidgetConfigScreen(kind: WKind, start: WOptions, people: List<Person>? = nul
                 }
             }
 
-            val toggles = kind.options.filter { it != Opt.DAYS && it != Opt.ROWS }
+            val toggles = kind.options.filter { it != Opt.DAYS }
             if (toggles.isNotEmpty()) Section("Τι δείχνει") {
                 for (opt in toggles) {
                     val value = when (opt) {
@@ -160,11 +191,6 @@ fun WidgetConfigScreen(kind: WKind, start: WOptions, people: List<Person>? = nul
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for ((d, l) in listOf(7 to "7 ημέρες", 30 to "Ένας μήνας", 90 to "3 μήνες", 365 to "Όλο το έτος"))
                         FilterChip(o.days == d, { o = o.copy(days = d) }, { Text(l) })
-                }
-            }
-            if (Opt.ROWS in kind.options) Section(Opt.ROWS.label) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (d in listOf(3, 5, 7)) FilterChip(o.days == d, { o = o.copy(days = d) }, { Text("$d") })
                 }
             }
             Button(onClick = { onSave(o) }, Modifier.fillMaxWidth().height(52.dp)) { Text("Αποθήκευση") }

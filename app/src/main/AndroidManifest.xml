@@ -57,14 +57,6 @@
             </intent-filter>
         </receiver>
 
-        <receiver android:name=".widget.NamesWidget" android:exported="true" android:label="@string/w_names">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_names" />
-        </receiver>
-        <receiver android:name=".widget.DayWidget" android:exported="true" android:label="@string/w_day">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_day" />
-        </receiver>
         <receiver android:name=".widget.FullWidget" android:exported="true" android:label="@string/w_full">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_full" />
@@ -72,18 +64,6 @@
         <receiver android:name=".widget.PeopleWidget" android:exported="true" android:label="@string/w_people">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_people" />
-        </receiver>
-        <receiver android:name=".widget.NameDaysWidget" android:exported="true" android:label="@string/w_namedays">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_namedays" />
-        </receiver>
-        <receiver android:name=".widget.BirthdaysWidget" android:exported="true" android:label="@string/w_birthdays">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_birthdays" />
-        </receiver>
-        <receiver android:name=".widget.WeekWidget" android:exported="true" android:label="@string/w_week">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_week" />
         </receiver>
 
         <provider

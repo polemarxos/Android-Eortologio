@@ -20,7 +20,7 @@ try:
 except OSError:
     font = small = ImageFont.load_default()
 d.text((W // 2, 120), "Widgets", font=font, fill=(232, 200, 120), anchor="mm")
-d.text((W // 2, 185), "όσα θέλεις, όπως τα θέλεις", font=small, fill=(235, 235, 235), anchor="mm")
+d.text((W // 2, 185), "όλες οι γιορτές του χρόνου, στο χρώμα που θέλεις", font=small, fill=(235, 235, 235), anchor="mm")
 
 def put(name, x, y, w):
     im = Image.open(f"{src}/widget-{name}.png").convert("RGBA")
@@ -34,10 +34,9 @@ def put(name, x, y, w):
     return y + im.height
 
 m = 40
-y = 250
-y = put("day", m, y, 1000) + 34
-y = put("full", m, y, 1000) + 34
-y = put("birthdays-blue", m, y, 1000) + 34
-put("week-contacts", m, y, 1000)
+y = 260
+y = put("full", m, y, 1000) + 50
+y = put("people", m, y, 1000) + 50
+put("people-blue-birthdays", m, y, 1000)
 bg.save(out)
 print(out)
