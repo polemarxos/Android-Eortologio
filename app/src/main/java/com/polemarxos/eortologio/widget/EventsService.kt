@@ -25,6 +25,7 @@ class EventsService : RemoteViewsService() {
         private var today: LocalDate = LocalDate.now()
         private var o = WOptions()
         private var colors = Widgets.colorsOf(WOptions())
+        private var square = false
 
         override fun onCreate() {}
         override fun onDestroy() {}
@@ -33,6 +34,7 @@ class EventsService : RemoteViewsService() {
             val kind = Widgets.kindOf(context, id) ?: WKind.PEOPLE
             o = WidgetStore.get(context, id, kind)
             colors = Widgets.colorsOf(o)
+            square = kind == WKind.PEOPLE_SQUARE
             today = LocalDate.now()
             val (nd, bd) = Widgets.listKinds(kind, o)
             rows = Events.upcoming(App.calendar(context), ContactsRepo.people(context), today, o.days)
@@ -43,8 +45,8 @@ class EventsService : RemoteViewsService() {
         override fun getViewAt(position: Int): RemoteViews {
             val e = rows.getOrNull(position) ?: return getLoadingView()
             return RemoteViews(context.packageName, R.layout.widget_item).apply {
-                setTextViewText(R.id.w_item, Widgets.line(e, today, o.age))
-                setTextViewTextSize(R.id.w_item, TypedValue.COMPLEX_UNIT_SP, 13f * o.text)
+                setTextViewText(R.id.w_item, if (square) Widgets.shortLine(e, today, o.age) else Widgets.line(e, today, o.age))
+                setTextViewTextSize(R.id.w_item, TypedValue.COMPLEX_UNIT_SP, (if (square) 12f else 13f) * o.text)
                 setTextColor(R.id.w_item, if (e.date == today) colors.accent else colors.text)
                 // tap → the wish screen for this person
                 setOnClickFillInIntent(R.id.w_item, Intent().putExtra(Reminders.EXTRA_PERSON, e.person.key).putExtra(Reminders.EXTRA_KIND, e.kind.name))

@@ -53,11 +53,16 @@ class FullWidget : BaseWidget(WKind.FULL)
 class PeopleWidget : BaseWidget(WKind.PEOPLE)
 class FullSmallWidget : BaseWidget(WKind.FULL_SMALL)
 class PeopleSmallWidget : BaseWidget(WKind.PEOPLE_SMALL)
+class FullSquareWidget : BaseWidget(WKind.FULL_SQUARE)
+class FullLargeWidget : BaseWidget(WKind.FULL_LARGE)
+class PeopleSquareWidget : BaseWidget(WKind.PEOPLE_SQUARE)
 
 object Widgets {
     val providers: Map<WKind, Class<out BaseWidget>> = mapOf(
         WKind.FULL to FullWidget::class.java, WKind.PEOPLE to PeopleWidget::class.java,
         WKind.FULL_SMALL to FullSmallWidget::class.java, WKind.PEOPLE_SMALL to PeopleSmallWidget::class.java,
+        WKind.FULL_SQUARE to FullSquareWidget::class.java, WKind.FULL_LARGE to FullLargeWidget::class.java,
+        WKind.PEOPLE_SQUARE to PeopleSquareWidget::class.java,
     )
 
     fun kindOf(context: Context, id: Int): WKind? {
@@ -106,6 +111,9 @@ object Widgets {
             WKind.FULL_SMALL -> R.layout.widget_full_small
             WKind.PEOPLE -> R.layout.widget_list
             WKind.PEOPLE_SMALL -> R.layout.widget_list_small
+            WKind.FULL_SQUARE -> R.layout.widget_full_square
+            WKind.FULL_LARGE -> R.layout.widget_full_large
+            WKind.PEOPLE_SQUARE -> R.layout.widget_list_square
         }
         val v = RemoteViews(context.packageName, layout)
         val c = colorsOf(o)
@@ -129,7 +137,19 @@ object Widgets {
         val namesText = if (day.names.isEmpty()) "Δεν γιορτάζει κάποιο όνομα" else day.names.joinToString(", ")
 
         when (kind) {
-            WKind.FULL -> {
+            WKind.FULL_SQUARE -> {
+                val pic = if (o.icon) day.saints.firstOrNull()?.let { SaintImages.cached(context, it.key, 520) }?.let { round(cropTop(it, 1f, 420), 50f, true) } else null
+                if (pic != null) {
+                    v.setImageViewBitmap(R.id.w_icon, pic); v.setViewVisibility(R.id.w_icon, View.VISIBLE); v.setViewVisibility(R.id.w_shade, View.VISIBLE)
+                } else { v.setViewVisibility(R.id.w_icon, View.GONE); v.setViewVisibility(R.id.w_shade, View.GONE) }
+                // letters over a picture are always light
+                val (acc, txt) = if (pic != null) 0xFFF5D78A.toInt() to 0xFFFFFFFF.toInt() else c.accent to c.text
+                v.setInt(R.id.w_settings, "setColorFilter", txt)
+                text(R.id.w_date, Fmt.dayName(today.dayOfWeek) + " " + Fmt.short(today) + (day.holiday?.let { " · $it" } ?: ""), 11f, acc)
+                text(R.id.w_names, if (o.names && day.names.isNotEmpty()) day.names.joinToString(", ") else day.title, 14f, txt)
+            }
+            WKind.FULL, WKind.FULL_LARGE -> {
+                val large = kind == WKind.FULL_LARGE
                 text(R.id.w_date, Fmt.long(today) + (day.holiday?.let { " · $it" } ?: ""), 13f, c.accent)
                 text(R.id.w_title, if (o.saint) day.saints.joinToString(" · ") { it.title } else null, 14f, c.text)
                 text(R.id.w_names, if (o.names) "Γιορτάζουν: $namesText" else null, 13f, c.text)
@@ -140,9 +160,19 @@ object Widgets {
                     "☀ ${Fmt.time(sun.rise)} – ${Fmt.time(sun.set)}   ${moon.symbol} ${moon.label}"
                 } else null
                 text(R.id.w_sky, sky, 12f, c.sub)
-                val icon = if (o.icon) day.saints.firstOrNull()?.let { SaintImages.cached(context, it.key, 240) }?.let { small(it) } else null
+                val icon = if (!o.icon) null else day.saints.firstOrNull()?.let { SaintImages.cached(context, it.key, if (large) 720 else 240) }
+                    ?.let { if (large) round(cropTop(it, 330f / 175f, 640), 39f, false) else small(it) }
                 if (icon != null) { v.setImageViewBitmap(R.id.w_icon, icon); v.setViewVisibility(R.id.w_icon, View.VISIBLE) }
                 else v.setViewVisibility(R.id.w_icon, View.GONE)
+                if (large) {
+                    // date and saint sit on the picture: light letters and a shade, or plain text without a picture
+                    v.setViewVisibility(R.id.w_shade, if (icon != null) View.VISIBLE else View.GONE)
+                    if (icon != null) {
+                        v.setTextColor(R.id.w_date, 0xFFF5D78A.toInt()); v.setTextColor(R.id.w_title, 0xFFFFFFFF.toInt())
+                        v.setInt(R.id.w_settings, "setColorFilter", 0xFFFFFFFF.toInt())
+                    }
+                    if (!o.saint) text(R.id.w_title, day.title, 15f, if (icon != null) 0xFFFFFFFF.toInt() else c.text)
+                }
                 run {
                     val showPeople = o.nameDays || o.birthdays
                     v.setViewVisibility(R.id.w_div, if (showPeople) View.VISIBLE else View.GONE)
@@ -174,10 +204,10 @@ object Widgets {
                     text(R.id.w_people, if (list.isEmpty()) empty(o.nameDays, o.birthdays, o.days) else lines(list, today, o.age, 3), 12f, c.text)
                 } else text(R.id.w_people, null, 12f, c.text)
             }
-            WKind.PEOPLE, WKind.PEOPLE_SMALL -> {
+            WKind.PEOPLE, WKind.PEOPLE_SMALL, WKind.PEOPLE_SQUARE -> {
                 val (nd, bd) = listKinds(kind, o)
-                val title = (if (nd && bd) "Γιορτές και γενέθλια" else if (bd) "Γενέθλια" else "Γιορτές επαφών") +
-                    if (o.days >= 365) " · όλο το έτος" else ""
+                val title = if (kind == WKind.PEOPLE_SQUARE) (if (nd && bd) "Επαφές" else if (bd) "Γενέθλια" else "Γιορτές")
+                    else (if (nd && bd) "Γιορτές και γενέθλια" else if (bd) "Γενέθλια" else "Γιορτές επαφών") + if (o.days >= 365) " · όλο το έτος" else ""
                 text(R.id.w_date, title, if (kind == WKind.PEOPLE_SMALL) 11f else 13f, c.accent)
                 if (!preview) list(context, v, id, if (ContactsRepo.allowed(context) || Prefs(context).manual.isNotEmpty())
                     empty(nd, bd, o.days) else "Άνοιξε την εφαρμογή για να επιτρέψεις την πρόσβαση στις επαφές", c, o)
@@ -186,6 +216,8 @@ object Widgets {
                     text(R.id.w_people, when {
                         all.isEmpty() -> "Άνοιξε την εφαρμογή για να επιτρέψεις την πρόσβαση στις επαφές"
                         list.isEmpty() -> empty(nd, bd, o.days)
+                        kind == WKind.PEOPLE_SQUARE -> list.take(6).joinToString("\n") { shortLine(it, today, o.age) } +
+                            if (list.size > 6) "\n+${list.size - 6}" else ""
                         else -> lines(list, today, o.age, if (kind == WKind.PEOPLE_SMALL) 2 else 8)
                     }, 13f, c.text)
                 }
@@ -242,6 +274,42 @@ object Widgets {
         val what = if (e.kind == EventKind.NAMEDAY) "🎉 γιορτή"
         else "🎂 " + (if (showAge && e.age != null && e.age > 0) "κλείνει τα ${e.age}" else "γενέθλια")
         return "$whenText · ${short(e.person)} · $what"
+    }
+
+    /** "Αύρ. Μαρία 🎂32" — for the square widget. */
+    fun shortLine(e: PersonEvent, today: LocalDate, showAge: Boolean): String {
+        val whenText = when (e.date) {
+            today -> "Σήμ."
+            today.plusDays(1) -> "Αύρ."
+            else -> "${e.date.dayOfMonth}/${e.date.monthValue}"
+        }
+        val first = e.person.given.ifBlank { e.person.name }.trim().split(' ').first()
+        val what = if (e.kind == EventKind.NAMEDAY) "🎉" else "🎂" + (if (showAge && e.age != null && e.age > 0) "${e.age}" else "")
+        return "$whenText $first $what"
+    }
+
+    /** The top part of an icon (the face) with the widget's shape [ratio] = width / height, at most [maxW] wide. */
+    fun cropTop(b: Bitmap, ratio: Float, maxW: Int): Bitmap {
+        var w = b.width; var h = (w / ratio).toInt()
+        if (h > b.height) { h = b.height; w = (h * ratio).toInt() }
+        val x = (b.width - w) / 2
+        val y = ((b.height - h) * 0.12f).toInt()   // a little below the top: the halo and the face
+        val c = Bitmap.createBitmap(b, x, y.coerceIn(0, b.height - h), w, h)
+        if (w <= maxW) return c
+        return Bitmap.createScaledBitmap(c, maxW, (maxW / ratio).toInt(), true)
+    }
+
+    /** Rounded corners like the widget's own (all four, or only the top two). */
+    fun round(b: Bitmap, r: Float, all: Boolean): Bitmap {
+        val out = Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(out)
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        val path = android.graphics.Path()
+        val radii = if (all) FloatArray(8) { r } else floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+        path.addRoundRect(android.graphics.RectF(0f, 0f, b.width.toFloat(), b.height.toFloat()), radii, android.graphics.Path.Direction.CW)
+        c.clipPath(path)
+        c.drawBitmap(b, 0f, 0f, p)
+        return out
     }
 
     /** Pictures in widgets must stay small (they travel between apps). */

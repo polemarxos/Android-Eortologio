@@ -75,6 +75,19 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_people_small" />
         </receiver>
 
+        <receiver android:name=".widget.FullSquareWidget" android:exported="true" android:label="@string/w_full_square">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_full_square" />
+        </receiver>
+        <receiver android:name=".widget.FullLargeWidget" android:exported="true" android:label="@string/w_full_large">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_full_large" />
+        </receiver>
+        <receiver android:name=".widget.PeopleSquareWidget" android:exported="true" android:label="@string/w_people_square">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_people_square" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

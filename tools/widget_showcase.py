@@ -34,9 +34,9 @@ def put(name, x, y, w):
     return y + im.height
 
 m = 40
-y = 250
-y = put("full", m, y, 1000) + 36
-y = put("full_small", m, y, 1000) + 36
+y = 240
+put("full_square", m, y, 480); y = put("people_square", m + 520, y, 480) + 34
+y = put("full_large", m, y, 1000) + 34
 put("people_small", m, y, 1000)
 bg.save(out)
 print(out)

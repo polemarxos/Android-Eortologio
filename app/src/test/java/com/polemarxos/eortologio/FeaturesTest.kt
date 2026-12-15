@@ -40,7 +40,7 @@ class FeaturesTest {
 
     @Test fun listsCoverTheWholeYear() {
         for (k in WKind.entries) assertEquals(365, k.defaults.days)
-        assertEquals(4, WKind.entries.size)
+        assertEquals(7, WKind.entries.size)
         // options saved by 1.1.0 (14 days) become a whole year
         assertEquals(365, WOptions.parse("""{"days":14,"style":"BLUE"}""", WKind.PEOPLE.defaults).days)
         // the old "Μπλε" preset becomes the blue colour, solid, with frame
@@ -97,6 +97,16 @@ class FeaturesTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun notABackup() { Backup.fromJson(app, "{\"x\":1}") }
+
+    @Test fun squareLinesAndCrops() {
+        val today = LocalDate.of(2026, 12, 15)
+        val p = Person("c:1", "Μαρία Γεωργίου", "Μαρία", birthday = MonthDay.of(12, 16), birthYear = 1994)
+        assertEquals("Αύρ. Μαρία 🎂32", Widgets.shortLine(PersonEvent(p, EventKind.BIRTHDAY, today.plusDays(1), "", 32), today, true))
+        assertEquals("20/12 Μαρία 🎉", Widgets.shortLine(PersonEvent(p, EventKind.NAMEDAY, LocalDate.of(2026, 12, 20), ""), today, true))
+        val icon = android.graphics.Bitmap.createBitmap(800, 1000, android.graphics.Bitmap.Config.ARGB_8888)
+        val sq = Widgets.cropTop(icon, 1f, 420); assertEquals(420, sq.width); assertEquals(420, sq.height)
+        val wide = Widgets.cropTop(icon, 330f / 175f, 640); assertEquals(640, wide.width); assertEquals((640 / (330f / 175f)).toInt(), wide.height)
+    }
 
     @Test fun widgetLines() {
         val today = LocalDate.of(2026, 12, 15)

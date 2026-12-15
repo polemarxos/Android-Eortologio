@@ -142,11 +142,9 @@ class Screens {
             val rv = Widgets.render(ctx, kind, o, day, people())
             val parent = FrameLayout(ctx)
             val v: View = rv.apply(ctx, parent)
-            // Width of the widget; height of its content (how compact it really is)
-            val wpx = (kind.previewW * dm.density).toInt()
-            v.layoutParams = FrameLayout.LayoutParams(wpx, FrameLayout.LayoutParams.WRAP_CONTENT)
-            v.measure(View.MeasureSpec.makeMeasureSpec(wpx, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
-            val hpx = v.measuredHeight
+            val wpx = (kind.previewW * dm.density).toInt(); val hpx = (kind.previewH * dm.density).toInt()
+            v.layoutParams = FrameLayout.LayoutParams(wpx, hpx)
+            v.measure(View.MeasureSpec.makeMeasureSpec(wpx, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(hpx, View.MeasureSpec.EXACTLY))
             v.layout(0, 0, wpx, hpx)
             val bmp = android.graphics.Bitmap.createBitmap(wpx, hpx, android.graphics.Bitmap.Config.ARGB_8888)
             val canvas = android.graphics.Canvas(bmp)
@@ -154,6 +152,14 @@ class Screens {
             v.draw(canvas)
             java.io.File(layoutDir).mkdirs()
             java.io.File("$layoutDir/widget-$name.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            // The picture the phone's widget list shows: the real widget with its defaults, on a transparent background
+            if (name == kind.name.lowercase()) {
+                val clear = android.graphics.Bitmap.createBitmap(wpx, hpx, android.graphics.Bitmap.Config.ARGB_8888)
+                v.draw(android.graphics.Canvas(clear))
+                val small = android.graphics.Bitmap.createScaledBitmap(clear, wpx * 2 / 3, hpx * 2 / 3, true)   // xhdpi is plenty
+                val dir = java.io.File("src/main/res/drawable-nodpi").apply { mkdirs() }
+                java.io.File(dir, "wpreview_${kind.name.lowercase()}.png").outputStream().use { small.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            }
         }
     }
 

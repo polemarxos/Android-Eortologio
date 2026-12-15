@@ -8,4 +8,10 @@
     <string name="w_full_small_d">Ο άγιος με την εικόνα του και οι γιορτές των επαφών σου, σε 4×2</string>
     <string name="w_people_small">Εορτολόγιο · Επαφές μικρό</string>
     <string name="w_people_small_d">Γιορτές και γενέθλια των επαφών σου, σε μία λωρίδα</string>
+    <string name="w_full_square">Εορτολόγιο · Άγιος 2×2</string>
+    <string name="w_full_square_d">Η εικόνα του αγίου με την ημερομηνία και τα ονόματα</string>
+    <string name="w_full_large">Εορτολόγιο · Αναλυτικό μεγάλο</string>
+    <string name="w_full_large_d">Μεγάλη εικόνα του αγίου, η ημέρα και οι γιορτές των επαφών σου</string>
+    <string name="w_people_square">Εορτολόγιο · Επαφές 2×2</string>
+    <string name="w_people_square_d">Γιορτές και γενέθλια των επαφών σου, σε τετράγωνο</string>
 </resources>
