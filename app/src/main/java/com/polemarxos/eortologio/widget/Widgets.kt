@@ -122,6 +122,12 @@ object Widgets {
         v.setViewVisibility(R.id.w_frame, if (o.frame) View.VISIBLE else View.GONE)
         v.setInt(R.id.w_settings, "setColorFilter", c.text)
         if (id != 0) v.setOnClickPendingIntent(R.id.w_settings, settingsIntent(context, id))
+        // The real widget's rows end where the widget does; the picture in the widget list must look the same,
+        // so each preview line is cut to the list's width instead of wrapping.
+        fun rows(s: String, size: Float): String {
+            val side = when (kind) { WKind.FULL_SMALL -> 90; WKind.PEOPLE_SQUARE -> 16; else -> 22 }
+            return fitLines(context, s, size * o.text, kind.previewW - side)
+        }
         fun text(vid: Int, s: CharSequence?, size: Float, color: Int) {
             if (s.isNullOrBlank()) { v.setViewVisibility(vid, View.GONE); return }
             v.setViewVisibility(vid, View.VISIBLE)
@@ -180,7 +186,7 @@ object Widgets {
                     if (showPeople && !preview) list(context, v, id, empty(o.nameDays, o.birthdays, o.days), c, o)
                     else if (showPeople) {
                         val list = events(o.days, o.nameDays, o.birthdays)
-                        text(R.id.w_people, if (list.isEmpty()) empty(o.nameDays, o.birthdays, o.days) else lines(list, today, o.age, 6), 12f, c.text)
+                        text(R.id.w_people, if (list.isEmpty()) empty(o.nameDays, o.birthdays, o.days) else rows(lines(list, today, o.age, 6), 12f), 12f, c.text)
                     } else text(R.id.w_people, null, 12f, c.text)
                     val next = if (o.next) (cal.movableFeasts(today.year) + cal.movableFeasts(today.year + 1))
                         .firstOrNull { it.date.isAfter(today) && (it.title.contains("ΠΑΣΧΑ") || it.title.contains("Πεντηκοστή") || it.title.contains("Καθαρά")) }
@@ -201,7 +207,7 @@ object Widgets {
                 if (showPeople && !preview) list(context, v, id, empty(o.nameDays, o.birthdays, o.days), c, o)
                 else if (showPeople) {
                     val list = events(o.days, o.nameDays, o.birthdays)
-                    text(R.id.w_people, if (list.isEmpty()) empty(o.nameDays, o.birthdays, o.days) else lines(list, today, o.age, 3), 12f, c.text)
+                    text(R.id.w_people, if (list.isEmpty()) empty(o.nameDays, o.birthdays, o.days) else rows(lines(list, today, o.age, 3), 12f), 12f, c.text)
                 } else text(R.id.w_people, null, 12f, c.text)
             }
             WKind.PEOPLE, WKind.PEOPLE_SMALL, WKind.PEOPLE_SQUARE -> {
@@ -216,9 +222,9 @@ object Widgets {
                     text(R.id.w_people, when {
                         all.isEmpty() -> "Άνοιξε την εφαρμογή για να επιτρέψεις την πρόσβαση στις επαφές"
                         list.isEmpty() -> empty(nd, bd, o.days)
-                        kind == WKind.PEOPLE_SQUARE -> list.take(6).joinToString("\n") { shortLine(it, today, o.age) } +
-                            if (list.size > 6) "\n+${list.size - 6}" else ""
-                        else -> lines(list, today, o.age, if (kind == WKind.PEOPLE_SMALL) 2 else 8)
+                        kind == WKind.PEOPLE_SQUARE -> rows(list.take(6).joinToString("\n") { shortLine(it, today, o.age) } +
+                            if (list.size > 6) "\n+${list.size - 6}" else "", 13f)
+                        else -> rows(lines(list, today, o.age, if (kind == WKind.PEOPLE_SMALL) 2 else 8), 13f)
                     }, 13f, c.text)
                 }
             }
@@ -255,10 +261,15 @@ object Widgets {
         return "Δεν υπάρχουν $what επαφών ${daysText(days)}"
     }
 
-    /** "Γιώργος Α." instead of the full name, to fit a widget line. */
-    fun short(p: Person): String {
-        val parts = p.name.trim().split(Regex("\\s+"))
-        return if (parts.size >= 2 && parts[1].firstOrNull()?.isLetter() == true) "${parts[0]} ${parts[1].first()}." else parts[0]
+    /** Each line cut with "…" to [widthDp] at [sp] in the widgets' serif letters. */
+    fun fitLines(context: Context, s: String, sp: Float, widthDp: Int): String {
+        val dm = context.resources.displayMetrics
+        val paint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = android.graphics.Typeface.SERIF
+            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, dm)
+        }
+        val w = widthDp * dm.density
+        return s.lines().joinToString("\n") { android.text.TextUtils.ellipsize(it, paint, w, android.text.TextUtils.TruncateAt.END).toString() }
     }
 
     /** Preview text: the first [max] lines and how many more follow (the real widget scrolls). */
@@ -271,21 +282,24 @@ object Widgets {
             today.plusDays(1) -> "Αύριο"
             else -> Fmt.dayShort(e.date)
         }
-        val what = if (e.kind == EventKind.NAMEDAY) "🎉 γιορτή"
-        else "🎂 " + (if (showAge && e.age != null && e.age > 0) "κλείνει τα ${e.age}" else "γενέθλια")
-        return "$whenText · ${short(e.person)} · $what"
+        return "$whenText · ${who(e, showAge)}"
     }
 
-    /** "Αύρ. Μαρία 🎂32" — for the square widget. */
+    /** "🎂 Μαρία Γεωργίου (32)": the icon says what it is, the whole name follows and the line ends where the widget does. */
+    fun who(e: PersonEvent, showAge: Boolean): String {
+        val icon = if (e.kind == EventKind.NAMEDAY) "🎉" else "🎂"
+        val age = if (e.kind == EventKind.BIRTHDAY && showAge && e.age != null && e.age > 0) " (${e.age})" else ""
+        return "$icon ${e.person.name.trim()}$age"
+    }
+
+    /** "Αύρ. 🎂 Μαρία Γεωργίου (32)" — for the square widget. */
     fun shortLine(e: PersonEvent, today: LocalDate, showAge: Boolean): String {
         val whenText = when (e.date) {
             today -> "Σήμ."
             today.plusDays(1) -> "Αύρ."
             else -> "${e.date.dayOfMonth}/${e.date.monthValue}"
         }
-        val first = e.person.given.ifBlank { e.person.name }.trim().split(' ').first()
-        val what = if (e.kind == EventKind.NAMEDAY) "🎉" else "🎂" + (if (showAge && e.age != null && e.age > 0) "${e.age}" else "")
-        return "$whenText $first $what"
+        return "$whenText ${who(e, showAge)}"
     }
 
     /** The top part of an icon (the face) with the widget's shape [ratio] = width / height, at most [maxW] wide. */

@@ -13,7 +13,7 @@
                 android:src="@drawable/ic_widget_settings" android:alpha="0.75" android:contentDescription="Ρυθμίσεις widget" />
             </LinearLayout>
             <TextView android:id="@+id/w_people" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="12sp"
-                android:textColor="#FFF8EC" android:maxLines="2" android:ellipsize="end" android:fontFamily="serif" android:text="Σήμερα · Λευτέρης Π. · 🎉 γιορτή&#10;Αύριο · Μαρία Γ. · 🎂 κλείνει τα 32" />
+                android:textColor="#FFF8EC" android:maxLines="2" android:ellipsize="end" android:fontFamily="serif" android:text="Σήμερα · 🎉 Λευτέρης Παπαδόπουλος&#10;Αύριο · 🎂 Μαρία Γεωργίου (32)" />
             <ListView android:id="@+id/w_list" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
                 android:divider="@null" android:dividerHeight="0dp" android:scrollbars="none" android:visibility="gone" />
             <TextView android:id="@+id/w_empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="11sp"
