@@ -10,6 +10,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,6 +19,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -34,21 +38,31 @@ import androidx.compose.ui.unit.dp
 import com.polemarxos.eortologio.data.Saint
 import com.polemarxos.eortologio.store.SaintImages
 
-/** The saint's picture (downloaded once, then kept on the phone). [loading]: still looking. */
+/**
+ * The saint's picture: from the app, else downloaded once. Returns (picture, still looking).
+ * Keyed by the saint, so moving to another day always shows that day's picture.
+ */
 @Composable
-fun rememberSaintImage(s: Saint, reload: Int = 0): Pair<Bitmap?, Boolean> {
+fun rememberSaintImage(s: Saint, reload: Int = 0, maxSide: Int = 0): Pair<Bitmap?, Boolean> {
     val context = LocalContext.current
-    val state by produceState<Pair<Bitmap?, Boolean>>(SaintImages.cached(context, s.key) to true, s.key, reload) {
-        if (value.first != null) { value = value.first to false; return@produceState }
-        value = SaintImages.load(context, s) to false
+    val state = produceState<Pair<Bitmap?, Boolean>>(null to true, s.key, reload) {
+        val local = withContext(Dispatchers.IO) { SaintImages.cached(context, s.key, maxSide) }
+        value = local to (local == null)
+        if (local == null) value = SaintImages.load(context, s)?.let { scale(it, maxSide) } to false
     }
-    return state
+    return state.value
+}
+
+private fun scale(b: Bitmap, maxSide: Int): Bitmap {
+    if (maxSide <= 0 || maxOf(b.width, b.height) <= maxSide) return b
+    val f = maxSide.toFloat() / maxOf(b.width, b.height)
+    return Bitmap.createScaledBitmap(b, (b.width * f).toInt().coerceAtLeast(1), (b.height * f).toInt().coerceAtLeast(1), true)
 }
 
 /** Small framed icon for lists; a gold cross while there is no picture. */
 @Composable
 fun SaintThumb(s: Saint, size: Dp) {
-    val (bmp, _) = rememberSaintImage(s)
+    val (bmp, _) = rememberSaintImage(s, maxSide = 240)
     val shape = RoundedCornerShape(8.dp)
     Box(Modifier.size(size).clip(shape).background(MaterialTheme.colorScheme.secondaryContainer).border(1.dp, Byz.gold, shape),
         contentAlignment = Alignment.Center) {
@@ -82,10 +96,9 @@ fun SaintPicture(s: Saint, modifier: Modifier = Modifier) {
     }
     val info = SaintImages.info(context, s.key)
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        val ratio = bmp.width.toFloat() / bmp.height
         Image(bmp.asImageBitmap(), s.title,
-            Modifier.size(if (ratio < 1) (260 * ratio).dp else 260.dp, if (ratio < 1) 260.dp else (260 / ratio).dp)
-                .clip(shape).border(2.dp, Byz.gold, shape), contentScale = ContentScale.Crop)
+            Modifier.fillMaxWidth().aspectRatio(bmp.width.toFloat() / bmp.height).clip(shape).border(2.dp, Byz.gold, shape),
+            contentScale = ContentScale.Crop)
         if (info != null) Text(
             (if (info.artist == SaintImages.BUNDLED_CREDIT) "Εικόνα: ${info.artist} · ${info.license}"
             else "Εικόνα: Wikimedia Commons · ${info.license}" + (info.artist.takeIf { it.isNotBlank() }?.let { " · $it" } ?: "")),

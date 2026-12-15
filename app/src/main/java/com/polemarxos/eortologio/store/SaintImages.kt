@@ -177,12 +177,25 @@ object SaintImages {
 
     fun isBundled(context: Context, key: String) = key in bundled(context) && !hiddenFile(context, key).exists()
 
-    /** The picture without the network: in the app, or downloaded before. Null if none. Safe on any thread. */
-    fun cached(context: Context, key: String): Bitmap? {
+    /**
+     * The picture without the network: in the app, or downloaded before. Null if none. Safe on any thread.
+     * [maxSide]: decode smaller (lists, widgets) to save memory; 0 = full size.
+     */
+    fun cached(context: Context, key: String, maxSide: Int = 0): Bitmap? {
+        fun opts(w: Int, h: Int) = BitmapFactory.Options().apply {
+            var n = 1
+            if (maxSide > 0) while (maxOf(w, h) / (n * 2) >= maxSide) n *= 2
+            inSampleSize = n
+        }
         if (isBundled(context, key)) runCatching {
-            context.assets.open("icons/$key.webp").use { BitmapFactory.decodeStream(it) }
+            val b = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.assets.open("icons/$key.webp").use { BitmapFactory.decodeStream(it, null, b) }
+            context.assets.open("icons/$key.webp").use { BitmapFactory.decodeStream(it, null, opts(b.outWidth, b.outHeight)) }
         }.getOrNull()?.let { return it }
-        return file(context, key).takeIf { it.exists() && it.length() > 0 }?.let { BitmapFactory.decodeFile(it.path) }
+        val f = file(context, key).takeIf { it.exists() && it.length() > 0 } ?: return null
+        val b = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(f.path, b)
+        return BitmapFactory.decodeFile(f.path, opts(b.outWidth, b.outHeight))
     }
 
     fun info(context: Context, key: String): ImageInfo? {

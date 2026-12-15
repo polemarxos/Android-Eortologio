@@ -1,6 +1,25 @@
 package com.polemarxos.eortologio.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -9,7 +28,6 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -52,26 +70,9 @@ fun TodayScreen(vm: AppViewModel, modifier: Modifier) {
     }
     val d = vm.selected
     val day = vm.cal.day(d)
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // Date header with day arrows
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { vm.selected = d.minusDays(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Προηγούμενη ημέρα") }
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(Fmt.dayName(d.dayOfWeek), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.secondary)
-                Text("${d.dayOfMonth} ${Fmt.monthsOf[d.monthValue - 1]}", style = MaterialTheme.typography.headlineMedium,
-                    color = if (day.major) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center)
-                Text("${d.year} · ${Fmt.relative(d, vm.today)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            IconButton(onClick = { vm.selected = d.plusDays(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Επόμενη ημέρα") }
-        }
-        if (d != vm.today) TextButton(onClick = { vm.selected = vm.today }, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Πίσω στο σήμερα") }
-        day.holiday?.let {
-            Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.medium, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text("Αργία · $it", Modifier.padding(horizontal = 14.dp, vertical = 6.dp), color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.labelLarge)
-            }
-        }
-        Ornament()
-
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Hero(vm, d, day)
+        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Section("Γιορτάζουν") {
             if (day.names.isEmpty()) Text("Δεν γιορτάζει κάποιο όνομα σήμερα.", style = MaterialTheme.typography.bodyMedium)
             else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -89,17 +90,13 @@ fun TodayScreen(vm: AppViewModel, modifier: Modifier) {
         }
 
         Section("Τιμώνται") {
-            for ((i, s) in day.saints.withIndex()) {
-                Column(Modifier.fillMaxWidth().clickable { vm.openSaint = s }.padding(vertical = 4.dp)) {
-                    Text(s.title, style = if (i == 0) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
+            for ((i, sn) in day.saints.withIndex()) {
+                Column(Modifier.fillMaxWidth().clickable { vm.openSaint = sn }.padding(vertical = 4.dp)) {
+                    Text(sn.title, style = if (i == 0) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
                         color = if (i == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                     if (i == 0) {
-                        Spacer(Modifier.height(6.dp))
-                        Row {
-                            SaintThumb(s, 76.dp)
-                            Spacer(Modifier.width(12.dp))
-                            Text(s.bio, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 5, overflow = TextOverflow.Ellipsis)
-                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text(sn.bio, style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis)
                         Text("Διάβασε περισσότερα", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.padding(top = 4.dp))
                     }
@@ -152,6 +149,74 @@ fun TodayScreen(vm: AppViewModel, modifier: Modifier) {
             }
         }
         Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+/** The day's icon, big and edge to edge, with the date and the saint over it. Swipe to change the day. */
+@Composable
+private fun Hero(vm: AppViewModel, d: java.time.LocalDate, day: com.polemarxos.eortologio.data.DayInfo) {
+    val saint = day.saints.firstOrNull()
+    val bg = MaterialTheme.colorScheme.background
+    var drag by remember { mutableFloatStateOf(0f) }
+    Box(
+        Modifier.fillMaxWidth().aspectRatio(0.8f)
+            .pointerInput(d) {
+                detectHorizontalDragGestures(
+                    onDragEnd = {
+                        if (drag > 120) vm.selected = d.minusDays(1) else if (drag < -120) vm.selected = d.plusDays(1)
+                        drag = 0f
+                    },
+                    onDragCancel = { drag = 0f },
+                ) { _, amount -> drag += amount }
+            },
+    ) {
+        val img = saint?.let { rememberSaintImage(it).first }
+        if (img != null) Image(img.asImageBitmap(), saint.title, Modifier.fillMaxSize().clickable { vm.openSaint = saint },
+            contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
+        else Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
+            Text("☦", style = MaterialTheme.typography.displayLarge, color = Byz.gold)
+        }
+        // fade into the page
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 0.82f to bg.copy(alpha = 0.75f), 1f to bg)))
+
+        // date card
+        Column(
+            Modifier.align(Alignment.TopStart).padding(12.dp).clip(RoundedCornerShape(16.dp)).background(Color.Black.copy(alpha = 0.45f))
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(Fmt.dayName(d.dayOfWeek).take(3).caps(), color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            Text("${d.dayOfMonth}", color = Color.White, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+            Text(Fmt.months[d.monthValue - 1].take(3).caps(), color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            Text("${d.year}", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium)
+        }
+        if (d != vm.today) Surface(onClick = { vm.selected = vm.today }, shape = RoundedCornerShape(50), color = Color.Black.copy(alpha = 0.5f),
+            modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)) {
+            Text("Σήμερα", Modifier.padding(horizontal = 14.dp, vertical = 8.dp), color = Color.White, style = MaterialTheme.typography.labelLarge)
+        }
+        // previous / next day
+        for ((align, back) in listOf(Alignment.CenterStart to true, Alignment.CenterEnd to false))
+            Box(Modifier.align(align).padding(6.dp).size(40.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f))
+                .clickable { vm.selected = if (back) d.minusDays(1) else d.plusDays(1) }, contentAlignment = Alignment.Center) {
+                Icon(if (back) Icons.AutoMirrored.Filled.KeyboardArrowLeft else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    if (back) "Προηγούμενη ημέρα" else "Επόμενη ημέρα", tint = Color.White)
+            }
+        // saint and holiday over the fade
+        Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 16.dp, vertical = 10.dp)) {
+            day.holiday?.let {
+                Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(50)) {
+                    Text("Αργία · $it", Modifier.padding(horizontal = 12.dp, vertical = 4.dp), style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+                Spacer(Modifier.height(6.dp))
+            }
+            if (saint != null) Text(saint.title, style = MaterialTheme.typography.headlineSmall,
+                color = if (day.major) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
+                maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { vm.openSaint = saint })
+            Text(Fmt.full(d) + " · " + Fmt.relative(d, vm.today), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

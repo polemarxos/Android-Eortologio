@@ -132,7 +132,7 @@ object Widgets {
                     "☀ ${Fmt.time(sun.rise)} – ${Fmt.time(sun.set)}   ${moon.symbol} ${moon.label}"
                 } else null
                 text(R.id.w_sky, sky, 12f, c.sub)
-                val icon = if (o.icon) day.saints.firstOrNull()?.let { SaintImages.cached(context, it.key) }?.let { small(it) } else null
+                val icon = if (o.icon) day.saints.firstOrNull()?.let { SaintImages.cached(context, it.key, 240) }?.let { small(it) } else null
                 if (icon != null) { v.setImageViewBitmap(R.id.w_icon, icon); v.setViewVisibility(R.id.w_icon, View.VISIBLE) }
                 else v.setViewVisibility(R.id.w_icon, View.GONE)
                 run {

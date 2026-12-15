@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Copies the saint icons of the Ατζέντα app (https://github.com/DMCode9/Agenda, folder daily_icons,
+"""Copies the saint icons of the Ατζέντα app (https://github.com/DMCode9/Agenda, folder daily_icons/home,
 CC BY-NC-SA 4.0) into the app's assets, smaller: app/src/main/assets/icons/<key>.webp
 Fixed days: iconDDMM.webp → MMDD.webp. Movable feasts: by name → P<offset from Pascha>.webp
 Usage: python3 tools/import_icons.py <clone of DMCode9/Agenda>"""
 import os, sys
 from PIL import Image
 
-src = os.path.join(sys.argv[1], "daily_icons")
+src = os.path.join(sys.argv[1], "daily_icons", "home")   # the HD set (800×1000)
 out = "app/src/main/assets/icons"
 os.makedirs(out, exist_ok=True)
 movable = {
@@ -26,20 +26,20 @@ for off, name in movable.items():
 total = 0
 for f, key in jobs:
     im = Image.open(f).convert("RGB")
-    h = 420
-    im = im.resize((round(im.width * h / im.height), h), Image.LANCZOS)
+    h = 900
+    if im.height > h: im = im.resize((round(im.width * h / im.height), h), Image.LANCZOS)
     dst = os.path.join(out, key + ".webp")
-    im.save(dst, "WEBP", quality=72, method=6)
+    im.save(dst, "WEBP", quality=78, method=6)
     total += os.path.getsize(dst)
 with open(os.path.join(out, "LICENSE.md"), "w") as fh:
     fh.write("""# Εικόνες αγίων
 
 Οι εικόνες αυτού του φακέλου προέρχονται από την εφαρμογή **Ατζέντα** του DMCode9
-(https://github.com/DMCode9/Agenda, φάκελος `daily_icons`) και διατίθενται με την άδεια
+(https://github.com/DMCode9/Agenda, φάκελος `daily_icons/home`) και διατίθενται με την άδεια
 **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 (CC BY-NC-SA 4.0)**
 — https://creativecommons.org/licenses/by-nc-sa/4.0/
 
-Αλλαγές: μικρότερο μέγεθος (ύψος 420 px) και μετονομασία ανά ημέρα (MMDD) ή κινητή εορτή (P<ημέρες από το Πάσχα).
+Αλλαγές: μικρότερο μέγεθος (ύψος 900 px) και μετονομασία ανά ημέρα (MMDD) ή κινητή εορτή (P<ημέρες από το Πάσχα).
 Οι εικόνες αυτές (και μόνο αυτές) διανέμονται με την ίδια άδεια, μόνο για μη εμπορική χρήση.
 """)
 print(len(jobs), "icons,", round(total / 1048576, 1), "MB")
