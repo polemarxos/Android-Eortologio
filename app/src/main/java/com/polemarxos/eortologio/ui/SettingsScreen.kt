@@ -160,13 +160,14 @@ fun SettingsScreen(vm: AppViewModel) {
             }
 
             Section("Εικόνες αγίων") {
-                Text("Οι εικόνες έρχονται από τη Wikipedia (Wikimedia Commons, ελεύθερης χρήσης) την πρώτη φορά που ανοίγεις έναν άγιο, " +
-                    "και μένουν στο κινητό. Αποθηκευμένες: ${imageCount.size} · ${"%.1f".format(imageCount.sumOf { it.length() } / 1048576.0)} MB",
+                Text("Οι εικόνες των αγίων είναι μέσα στην εφαρμογή και προέρχονται από την εφαρμογή «Ατζέντα» του DMCode9 " +
+                    "(github.com/DMCode9/Agenda), με άδεια CC BY-NC-SA 4.0. Για ό,τι λείπει, η εφαρμογή ψάχνει ελεύθερη εικόνα στη Wikipedia. " +
+                    "Κατεβασμένες: ${imageCount.size} · ${"%.1f".format(imageCount.sumOf { it.length() } / 1048576.0)} MB",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TextButton(onClick = {
                     File(context.filesDir, "saints").listFiles()?.forEach { it.delete() }
-                    imageCount = emptyList(); vm.say("Οι εικόνες διαγράφηκαν· θα κατέβουν ξανά όταν χρειαστούν")
-                }) { Text("Διαγραφή εικόνων") }
+                    imageCount = emptyList(); vm.say("Οι κατεβασμένες και οι κρυμμένες εικόνες διαγράφηκαν")
+                }) { Text("Διαγραφή κατεβασμένων εικόνων") }
             }
 
             Section("Ευχές") {

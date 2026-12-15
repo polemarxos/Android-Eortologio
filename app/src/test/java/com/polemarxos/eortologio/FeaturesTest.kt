@@ -146,6 +146,18 @@ class FeaturesTest {
         assertFalse(SaintImages.imageLooksRight("Map_of_Greece.svg"))
     }
 
+    @Test fun everyDayHasAnIconInTheApp() {
+        for (sn in CalendarTest.cal.allFixed()) {
+            assertTrue(sn.key, SaintImages.isBundled(app, sn.key))
+            assertTrue(sn.key, SaintImages.cached(app, sn.key) != null)
+        }
+        for (k in listOf("P0", "P-7", "P-2", "P39", "P49", "P56")) assertTrue(k, SaintImages.cached(app, k) != null)
+        assertEquals("Ατζέντα (DMCode9)", SaintImages.info(app, "1215")!!.artist)
+        // "Λάθος εικόνα" hides it
+        SaintImages.hide(app, "1215")
+        assertFalse(SaintImages.isBundled(app, "1215"))
+    }
+
     @Test fun commonsIconNames() {
         assertTrue(SaintImages.iconFile("Saint Eleutherius icon.jpg", "Eleutherius"))
         assertTrue(SaintImages.iconFile("Menologion of Basil II - Eleutherius of Illyricum.jpg", "Eleutherius"))

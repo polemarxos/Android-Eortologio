@@ -165,11 +165,32 @@ object SaintImages {
     private fun meta(context: Context, key: String) = File(dir(context), safe(key) + ".json")
     private fun hiddenFile(context: Context, key: String) = File(dir(context), safe(key) + ".hidden")
 
-    /** Already downloaded picture, or null. Safe on any thread. */
-    fun cached(context: Context, key: String): Bitmap? =
-        file(context, key).takeIf { it.exists() && it.length() > 0 }?.let { BitmapFactory.decodeFile(it.path) }
+    /** Icons that come with the app (assets/icons, from the Ατζέντα app, CC BY-NC-SA 4.0). */
+    const val BUNDLED_CREDIT = "Ατζέντα (DMCode9)"
+    const val BUNDLED_LICENSE = "CC BY-NC-SA 4.0"
+    private const val BUNDLED_PAGE = "https://github.com/DMCode9/Agenda"
+    private var bundledKeys: Set<String>? = null
 
-    fun info(context: Context, key: String): ImageInfo? = runCatching {
+    fun bundled(context: Context): Set<String> = bundledKeys ?: runCatching {
+        context.assets.list("icons").orEmpty().filter { it.endsWith(".webp") }.map { it.removeSuffix(".webp") }.toSet()
+    }.getOrDefault(emptySet()).also { bundledKeys = it }
+
+    fun isBundled(context: Context, key: String) = key in bundled(context) && !hiddenFile(context, key).exists()
+
+    /** The picture without the network: in the app, or downloaded before. Null if none. Safe on any thread. */
+    fun cached(context: Context, key: String): Bitmap? {
+        if (isBundled(context, key)) runCatching {
+            context.assets.open("icons/$key.webp").use { BitmapFactory.decodeStream(it) }
+        }.getOrNull()?.let { return it }
+        return file(context, key).takeIf { it.exists() && it.length() > 0 }?.let { BitmapFactory.decodeFile(it.path) }
+    }
+
+    fun info(context: Context, key: String): ImageInfo? {
+        if (isBundled(context, key)) return ImageInfo("$key.webp", BUNDLED_LICENSE, BUNDLED_CREDIT, BUNDLED_PAGE)
+        return downloadedInfo(context, key)
+    }
+
+    private fun downloadedInfo(context: Context, key: String): ImageInfo? = runCatching {
         val o = JSONObject(meta(context, key).readText())
         if (o.optBoolean("none")) null else ImageInfo(o.getString("file"), o.optString("license"), o.optString("artist"), o.optString("page"))
     }.getOrNull()

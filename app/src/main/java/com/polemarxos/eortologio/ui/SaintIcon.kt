@@ -87,7 +87,8 @@ fun SaintPicture(s: Saint, modifier: Modifier = Modifier) {
             Modifier.size(if (ratio < 1) (260 * ratio).dp else 260.dp, if (ratio < 1) 260.dp else (260 / ratio).dp)
                 .clip(shape).border(2.dp, Byz.gold, shape), contentScale = ContentScale.Crop)
         if (info != null) Text(
-            "Εικόνα: Wikimedia Commons · ${info.license}" + (info.artist.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
+            (if (info.artist == SaintImages.BUNDLED_CREDIT) "Εικόνα: ${info.artist} · ${info.license}"
+            else "Εικόνα: Wikimedia Commons · ${info.license}" + (info.artist.takeIf { it.isNotBlank() }?.let { " · $it" } ?: "")),
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 6.dp).clickable(enabled = info.page.isNotEmpty()) {
                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(info.page))) }
