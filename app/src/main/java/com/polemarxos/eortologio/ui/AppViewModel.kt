@@ -1,5 +1,6 @@
 package com.polemarxos.eortologio.ui
 
+import com.polemarxos.eortologio.store.Updater
 import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,6 +72,56 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var useContacts by mutableStateOf(prefs.useContacts); private set
     var nameWishes by mutableStateOf(prefs.nameDayWishes); private set
     var birthWishes by mutableStateOf(prefs.birthdayWishes); private set
+
+    // Self-update from GitHub (no store needed)
+    var autoUpdate by mutableStateOf(prefs.autoUpdate); private set
+    var update by mutableStateOf<Updater.Release?>(null); internal set
+    var showUpdate by mutableStateOf(false)
+    var updateBusy by mutableStateOf(false); private set
+    var updateProgress by mutableStateOf<Float?>(null); private set
+    var updateStatus by mutableStateOf(""); private set
+    private var updateFile: java.io.File? = null
+
+    fun updateAutoUpdate(v: Boolean) { prefs.autoUpdate = v; autoUpdate = v }
+
+    /** [manual]: the user pressed "Έλεγχος τώρα", so say what happened even when there is nothing new. */
+    fun checkUpdate(manual: Boolean) {
+        if (updateBusy || previewPeople != null) return
+        updateBusy = true
+        if (manual) updateStatus = "Έλεγχος…"
+        viewModelScope.launch {
+            runCatching { Updater.check(getApplication()) }
+                .onSuccess { r ->
+                    update = r
+                    updateStatus = if (r != null) "Υπάρχει νέα έκδοση: ${r.version}" else "Έχεις την τελευταία έκδοση."
+                    if (r != null) showUpdate = true
+                }
+                .onFailure { if (manual) updateStatus = "Δεν έγινε έλεγχος: ${it.message ?: "χωρίς σύνδεση"}" }
+            updateBusy = false
+        }
+    }
+
+    fun installUpdate() {
+        val r = update ?: return
+        val app = getApplication<Application>()
+        if (!Updater.canInstall(app)) {
+            updateStatus = "Επίτρεψε στο Εορτολόγιο να εγκαθιστά ενημερώσεις και πάτησε ξανά «Εγκατάσταση»."
+            runCatching { app.startActivity(Updater.allowIntent(app)) }
+            return
+        }
+        if (updateBusy) return
+        updateBusy = true
+        viewModelScope.launch {
+            runCatching {
+                val f = updateFile?.takeIf { it.exists() && it.name.contains(r.version) }
+                    ?: Updater.download(app, r) { p -> updateProgress = p }.also { updateFile = it }
+                updateProgress = null
+                updateStatus = "Επιβεβαίωσε την εγκατάσταση στο παράθυρο του Android."
+                Updater.install(app, f)
+            }.onFailure { updateProgress = null; updateStatus = "Η ενημέρωση απέτυχε: ${it.message ?: "σφάλμα"}" }
+            updateBusy = false
+        }
+    }
 
     private val _messages = Channel<String>(Channel.BUFFERED)
     val messages = _messages.receiveAsFlow()

@@ -97,6 +97,7 @@ class Screens {
         "wish" to { v -> v.tab = Tab.People; v.wish = WishTarget("Λευτέρης", EventKind.NAMEDAY, v.people.first()) },
         "add" to { v -> v.tab = Tab.People; v.addingPerson = true },
         "settings" to { v -> v.showSettings = true },
+        "update" to { v -> v.update = com.polemarxos.eortologio.store.Updater.Release("1.10.0", "- Αυτόματη ενημέρωση χωρίς κατάστημα: η εφαρμογή ελέγχει μόνη της για νέα έκδοση.\n- Ρυθμίσεις → Ενημερώσεις.", "", 0, null); v.showUpdate = true },
     )
 
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
@@ -113,7 +114,7 @@ class Screens {
     private fun shootOnce(file: String, dark: Boolean, fontScale: Float, setup: (AppViewModel) -> Unit) {
         val vm = current ?: vm().also { current = it }
         // reset
-        vm.tab = Tab.Today; vm.openSaint = null; vm.openName = null; vm.showSettings = false; vm.wish = null
+        vm.tab = Tab.Today; vm.openSaint = null; vm.openName = null; vm.showSettings = false; vm.wish = null; vm.showUpdate = false
         vm.addingPerson = false; vm.calendarMode = 0; vm.nameQuery = ""
         setup(vm)
         if (!setOnce) {

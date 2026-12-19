@@ -154,6 +154,16 @@ class DailyReceiver : BroadcastReceiver() {
             MIDNIGHT -> Widgets.updateAll(context)
         }
         Reminders.schedule(context)
+        // Once a day: is there a new version on GitHub? (only a notification; installing needs the user)
+        if (com.polemarxos.eortologio.store.Updater.dueForCheck(context)) {
+            val done = goAsync()
+            val app = context.applicationContext
+            kotlin.concurrent.thread {
+                runCatching { kotlinx.coroutines.runBlocking { com.polemarxos.eortologio.store.Updater.check(app) } }
+                    .getOrNull()?.let { com.polemarxos.eortologio.store.Updater.notifyAvailable(app, it) }
+                done.finish()
+            }
+        }
     }
 
     companion object {

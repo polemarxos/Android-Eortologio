@@ -17,6 +17,7 @@ import com.polemarxos.eortologio.widget.WidgetStore
 import com.polemarxos.eortologio.widget.Widgets
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -118,6 +119,20 @@ class FeaturesTest {
         val icon = android.graphics.Bitmap.createBitmap(800, 1000, android.graphics.Bitmap.Config.ARGB_8888)
         val sq = Widgets.cropTop(icon, 1f, 420); assertEquals(420, sq.width); assertEquals(420, sq.height)
         val wide = Widgets.cropTop(icon, 330f / 175f, 640); assertEquals(640, wide.width); assertEquals((640 / (330f / 175f)).toInt(), wide.height)
+    }
+
+    @Test fun selfUpdateFromGitHub() {
+        assertTrue(com.polemarxos.eortologio.store.Updater.newer("1.10.0", "1.9.1"))
+        assertTrue(com.polemarxos.eortologio.store.Updater.newer("v2.0", "1.9.9"))
+        assertFalse(com.polemarxos.eortologio.store.Updater.newer("1.9.1", "1.9.1"))
+        assertFalse(com.polemarxos.eortologio.store.Updater.newer("1.9.0", "1.9.1"))
+        val json = """{"tag_name":"v1.10.0","draft":false,"prerelease":false,"body":"## Τι νέο υπάρχει\n- Αυτόματη ενημέρωση",
+            "assets":[{"name":"Eortologio.apk","size":123,"browser_download_url":"https://x/Eortologio.apk"},
+            {"name":"SHA256SUMS.txt","size":81,"browser_download_url":"https://x/SHA256SUMS.txt"}]}"""
+        val r = com.polemarxos.eortologio.store.Updater.parse(json)!!
+        assertEquals("1.10.0", r.version); assertEquals("• Αυτόματη ενημέρωση", r.notes)
+        assertEquals("https://x/Eortologio.apk", r.apkUrl); assertEquals("https://x/SHA256SUMS.txt", r.sumsUrl)
+        assertNull(com.polemarxos.eortologio.store.Updater.parse("""{"tag_name":"v9","draft":true,"assets":[]}"""))
     }
 
     @Test fun widgetLines() {

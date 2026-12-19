@@ -22,6 +22,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -182,10 +183,25 @@ fun SettingsScreen(vm: AppViewModel) {
             Section("Σχετικά") {
                 Text("Εορτολόγιο ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
-                Text("Ελληνικό ορθόδοξο εορτολόγιο και αγιολόγιο, χωρίς διαφημίσεις. Το internet χρησιμοποιείται μόνο για τις εικόνες των αγίων από τη Wikipedia· οι επαφές σου δεν φεύγουν ποτέ από το κινητό. " +
+                Text("Ελληνικό ορθόδοξο εορτολόγιο και αγιολόγιο, χωρίς διαφημίσεις. Το internet χρησιμοποιείται μόνο για τις εικόνες των αγίων από τη Wikipedia και για τον έλεγχο ενημερώσεων· οι επαφές σου δεν φεύγουν ποτέ από το κινητό. " +
                     "Οι κανόνες νηστείας ακολουθούν τη συνήθη πρακτική. Για προσωπική καθοδήγηση ρώτησε τον πνευματικό σου.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Οι νέες εκδόσεις έρχονται από το Agora.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+
+            Section("Ενημερώσεις") {
+                Text("Η εφαρμογή ενημερώνεται μόνη της από το GitHub, χωρίς κατάστημα. Η νέα έκδοση ελέγχεται (υπογραφή και SHA-256) " +
+                    "πριν την εγκατάσταση, και το Android σού ζητά να την επιβεβαιώσεις.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                    Text("Αυτόματος έλεγχος", Modifier.weight(1f))
+                    Switch(checked = vm.autoUpdate, onCheckedChange = { vm.updateAutoUpdate(it) })
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(onClick = { vm.checkUpdate(manual = true) }, enabled = !vm.updateBusy) { Text("Έλεγχος τώρα") }
+                    if (vm.update != null) Button(onClick = { vm.showUpdate = true }) { Text("Ενημέρωση σε ${vm.update!!.version}") }
+                }
+                if (vm.updateStatus.isNotBlank()) Text(vm.updateStatus, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
             }
         }
     }

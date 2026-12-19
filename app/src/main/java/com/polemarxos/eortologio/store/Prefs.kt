@@ -55,6 +55,18 @@ class Prefs(context: Context) {
         get() = p.getLong("notifiedDay", 0)
         set(v) = p.edit().putLong("notifiedDay", v).apply()
 
+    /** Look for a new version on GitHub by itself (on start and once a day). */
+    var autoUpdate: Boolean
+        get() = p.getBoolean("autoUpdate", true)
+        set(v) = p.edit().putBoolean("autoUpdate", v).apply()
+    var updateCheckedAt: Long
+        get() = p.getLong("updateCheckedAt", 0)
+        set(v) = p.edit().putLong("updateCheckedAt", v).apply()
+    /** Version a notification was already shown for. */
+    var updateNotified: String
+        get() = p.getString("updateNotified", "")!!
+        set(v) = p.edit().putString("updateNotified", v).apply()
+
     var nameDayWishes: List<String>
         get() = list("wishesName") ?: Wishes.nameDay
         set(v) = putList("wishesName", v)

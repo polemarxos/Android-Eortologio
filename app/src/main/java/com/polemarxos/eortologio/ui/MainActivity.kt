@@ -1,5 +1,6 @@
 package com.polemarxos.eortologio.ui
 
+import com.polemarxos.eortologio.store.Updater
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -45,7 +46,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) handle(intent)
+        if (savedInstanceState == null) {
+            handle(intent)
+            if (Updater.dueForCheck(this)) vm.checkUpdate(manual = false)
+        }
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.RESUMED) { vm.refresh() } }
         setContent {
             AppTheme(isDark(vm.theme)) { AppScreen(vm) }
@@ -59,6 +63,9 @@ class MainActivity : ComponentActivity() {
 
     /** "Ευχή" or a tap on a notification. */
     private fun handle(intent: Intent?) {
+        if (intent?.getBooleanExtra(Updater.EXTRA_OPEN_UPDATE, false) == true) {
+            vm.showUpdate = true; vm.checkUpdate(manual = true); return
+        }
         val key = intent?.getStringExtra(Reminders.EXTRA_PERSON) ?: return
         val kind = runCatching { EventKind.valueOf(intent.getStringExtra(Reminders.EXTRA_KIND)!!) }.getOrDefault(EventKind.NAMEDAY)
         vm.openWishFor(key, kind)
@@ -80,6 +87,7 @@ fun AppScreen(vm: AppViewModel) {
         }
     }
 
+    if (vm.showUpdate) UpdateDialog(vm)
     if (vm.showSettings) { SettingsScreen(vm); return }
 
     Scaffold(
