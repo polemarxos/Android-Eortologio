@@ -73,8 +73,8 @@ class FeaturesTest {
         val intent = android.content.Intent().putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, 42)
         val f = org.robolectric.Robolectric.setupService(com.polemarxos.eortologio.widget.EventsService::class.java).onGetViewFactory(intent)
         f.onCreate(); f.onDataSetChanged()
-        // a whole year: George (23/4 or Easter Monday, 3/11), Maria (15/8, 21/11), Maria's birthday
-        assertTrue("count ${f.count}", f.count >= 5)
+        // a whole year: George (23/4 or Easter Monday), Maria (15/8, 21/11), Maria's birthday
+        assertTrue("count ${f.count}", f.count >= 4)
         for (i in 0 until f.count) f.getViewAt(i)
         // the home-screen version of every list widget builds without error
         for (k in WKind.entries) Widgets.render(app, k, k.defaults, LocalDate.now(), id = 42)

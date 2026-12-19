@@ -4,8 +4,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val appVersion = "1.9.0"
-val appVersionCode = 10011
+val appVersion = "1.9.1"
+val appVersionCode = 10012
 
 android {
     namespace = "com.polemarxos.eortologio"

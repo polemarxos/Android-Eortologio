@@ -52,6 +52,16 @@ class CalendarTest {
         assertEquals(366, cal.allFixed().size)
     }
 
+    @Test fun nameDaysFromTheGreekCalendar() {
+        // Λεωνίδας: 15 Απριλίου (Άγιος Λεωνίδης), not Αγίων Πάντων
+        assertEquals(listOf(d(2026, 4, 15)), cal.datesOf("Λεωνίδας", 2026).map { it.first })
+        assertTrue(cal.namesOf(d(2026, 4, 15)).contains("Λεωνίδας"))
+        assertTrue(d(2026, 8, 15) in cal.datesOf("Παναγιώτης", 2026).map { it.first })
+        assertTrue(d(2026, 11, 21) !in cal.datesOf("Παναγιώτης", 2026).map { it.first })
+        assertTrue(cal.index.canonicalFor("Λεφτέρης").contains("Ελευθέριος"))
+        assertTrue(d(2026, 1, 1) in cal.datesOf("Τηλέμαχος", 2026).map { it.first })
+    }
+
     @Test fun everyDayOfSeveralYearsWorks() {
         for (y in 2020..2035) {
             var date = d(y, 1, 1)
@@ -90,7 +100,8 @@ class CalendarTest {
         assertTrue("Λάζαρος" in cal.day(p.minusDays(8)).names)
         assertTrue("Θωμάς" in cal.day(p.plusDays(7)).names)
         assertTrue("Ζωή" in cal.day(p.plusDays(5)).names)
-        assertTrue("Σωκράτης" in cal.day(p.plusDays(56)).names)
+        assertTrue("Ηλέκτρα" in cal.day(p.plusDays(56)).names)
+        assertTrue("Λεωνίδας" !in cal.day(p.plusDays(56)).names)
         assertEquals(cal.datesOf("Λάζαρος", 2026).single().first, d(2026, 4, 4))
     }
 
