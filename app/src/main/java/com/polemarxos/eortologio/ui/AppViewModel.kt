@@ -135,6 +135,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun refresh() {
         val now = LocalDate.now()
         if (now != today) { today = now; selected = now; month = YearMonth.from(now) }
+        runCatching { com.polemarxos.eortologio.widget.Widgets.refreshIfNewDay(getApplication()) }
         loadPeople()
     }
 

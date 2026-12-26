@@ -32,6 +32,7 @@ abstract class BaseWidget(val kind: WKind) : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val today = LocalDate.now()
         for (id in ids) runCatching { manager.updateAppWidget(id, Widgets.render(context, kind, WidgetStore.get(context, id, kind), today, id = id)) }
+        Widgets.drawnDay(context, today)
         @Suppress("DEPRECATION") runCatching { manager.notifyAppWidgetViewDataChanged(ids, R.id.w_list) }
         // Download the saint's picture once, then draw again
         if (Opt.ICON !in kind.options || ids.none { WidgetStore.get(context, it, kind).icon }) return
@@ -83,6 +84,34 @@ object Widgets {
             if (ids.isNotEmpty()) context.sendBroadcast(Intent(context, c).setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids))
         }
+    }
+
+    /**
+     * Some phones (Xiaomi/HyperOS) don't deliver the midnight alarm or the periodic widget update to an app that is
+     * not running, so the top of the widgets could keep an old date while the list (asked for by the launcher) was new.
+     * The day the widgets were last drawn for is kept; whenever the launcher asks for the list or the app opens on
+     * another day, every widget is drawn again right away (directly, without a broadcast).
+     */
+    fun drawnDay(context: Context, day: LocalDate) =
+        context.getSharedPreferences("widgets", Context.MODE_PRIVATE).edit().putLong("drawnDay", day.toEpochDay()).apply()
+
+    fun refreshIfNewDay(context: Context): Boolean {
+        val today = LocalDate.now()
+        val last = context.getSharedPreferences("widgets", Context.MODE_PRIVATE).getLong("drawnDay", -1)
+        if (last == today.toEpochDay()) return false
+        drawnDay(context, today)
+        redrawAll(context, today)
+        return true
+    }
+
+    fun redrawAll(context: Context, today: LocalDate = LocalDate.now()) {
+        val m = AppWidgetManager.getInstance(context) ?: return
+        for ((kind, c) in providers) {
+            val ids = m.getAppWidgetIds(ComponentName(context, c))
+            for (id in ids) runCatching { m.updateAppWidget(id, render(context, kind, WidgetStore.get(context, id, kind), today, id = id)) }
+            @Suppress("DEPRECATION") if (ids.isNotEmpty()) runCatching { m.notifyAppWidgetViewDataChanged(ids, R.id.w_list) }
+        }
+        drawnDay(context, today)
     }
 
     /** Redraw one widget after its options changed. */

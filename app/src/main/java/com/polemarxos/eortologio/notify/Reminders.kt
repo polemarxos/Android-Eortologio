@@ -151,7 +151,7 @@ class DailyReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             NOTIFY -> Reminders.show(context, LocalDate.now())
-            MIDNIGHT -> Widgets.updateAll(context)
+            MIDNIGHT -> Widgets.redrawAll(context)
         }
         Reminders.schedule(context)
         // Once a day: is there a new version on GitHub? (only a notification; installing needs the user)
@@ -183,6 +183,7 @@ class BootReceiver : BroadcastReceiver() {
         if (intent.action !in setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIMEZONE_CHANGED,
                 Intent.ACTION_TIME_CHANGED, Intent.ACTION_DATE_CHANGED)) return
         Reminders.schedule(context)
+        com.polemarxos.eortologio.widget.Widgets.redrawAll(context)
         Widgets.updateAll(context)
     }
 }

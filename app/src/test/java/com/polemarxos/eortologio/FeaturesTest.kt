@@ -121,6 +121,13 @@ class FeaturesTest {
         val wide = Widgets.cropTop(icon, 330f / 175f, 640); assertEquals(640, wide.width); assertEquals((640 / (330f / 175f)).toInt(), wide.height)
     }
 
+    @Test fun widgetsRedrawOnANewDay() {
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        Widgets.drawnDay(ctx, LocalDate.now().minusDays(7))   // the phone skipped a week of updates
+        assertTrue(Widgets.refreshIfNewDay(ctx))
+        assertFalse(Widgets.refreshIfNewDay(ctx))           // once per day only
+    }
+
     @Test fun selfUpdateFromGitHub() {
         assertTrue(com.polemarxos.eortologio.store.Updater.newer("1.10.0", "1.9.1"))
         assertTrue(com.polemarxos.eortologio.store.Updater.newer("v2.0", "1.9.9"))

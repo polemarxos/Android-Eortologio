@@ -31,6 +31,8 @@ class EventsService : RemoteViewsService() {
         override fun onDestroy() {}
 
         override fun onDataSetChanged() {
+            // A new day the phone never told us about: draw the tops of the widgets again too
+            Widgets.refreshIfNewDay(context)
             val kind = Widgets.kindOf(context, id) ?: WKind.PEOPLE
             o = WidgetStore.get(context, id, kind)
             colors = Widgets.colorsOf(o)
