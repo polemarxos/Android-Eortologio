@@ -43,6 +43,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.polemarxos.eortologio.BuildConfig
+import com.polemarxos.eortologio.store.Background
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.polemarxos.eortologio.data.Cities
 import com.polemarxos.eortologio.data.EventKind
 import com.polemarxos.eortologio.store.Backup
@@ -112,13 +114,36 @@ fun SettingsScreen(vm: AppViewModel) {
                     Toggle("Γενέθλια", null, vm.notifyBirthdays, vm::updateNotifyBirthdays)
                     Toggle("Και μία μέρα πριν", "Ειδοποίηση και για όσους γιορτάζουν αύριο", vm.dayBefore, vm::updateDayBefore)
                     Toggle("Η γιορτή της ημέρας", "Ο άγιος και τα ονόματα κάθε πρωί", vm.notifyFeast, vm::updateNotifyFeast)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         OutlinedButton(onClick = { vm.testNotification() }) { Text("Δείξε τις σημερινές") }
                         OutlinedButton(onClick = {
                             context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
                         }) { Text("Ρυθμίσεις Android") }
                     }
                 }
+            }
+
+            Section("Λειτουργία στο παρασκήνιο") {
+                var free by remember { mutableStateOf(Background.batteryFree(context)) }
+                LifecycleResumeEffect(Unit) { free = Background.batteryFree(context); onPauseOrDispose { } }
+                Text("Για να αλλάζουν τα widgets στις 12 τα μεσάνυχτα και να έρχονται οι ειδοποιήσεις στην ώρα τους, " +
+                    "το κινητό πρέπει να αφήνει την εφαρμογή να τρέχει στο παρασκήνιο. Η εφαρμογή ξυπνά μόνο λίγες φορές τη μέρα " +
+                    "και δεν τρώει μπαταρία.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (free) "✓ Μπαταρία: χωρίς περιορισμούς" else "⚠ Μπαταρία: με περιορισμούς",
+                    color = if (free) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+                if (!free) OutlinedButton(onClick = { Background.askBattery(context) }, modifier = Modifier.padding(top = 4.dp)) {
+                    Text("Χωρίς περιορισμούς μπαταρίας")
+                }
+                if (Background.isXiaomi) {
+                    Text("Στο Xiaomi άνοιξε και την «Αυτόματη εκκίνηση» για το Εορτολόγιο. Στην ίδια σελίδα της εφαρμογής, " +
+                        "στο «Εξοικονόμηση μπαταρίας», διάλεξε «Χωρίς περιορισμούς».",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp))
+                    OutlinedButton(onClick = { Background.openAutostart(context) }, modifier = Modifier.padding(top = 4.dp)) { Text("Αυτόματη εκκίνηση") }
+                }
+                TextButton(onClick = { Background.appDetails(context) }) { Text("Ρυθμίσεις εφαρμογής στο Android") }
             }
 
             Section("Επαφές") {

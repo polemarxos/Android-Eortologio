@@ -128,6 +128,23 @@ fun WidgetConfigScreen(kind: WKind, start: WOptions, people: List<Person>? = nul
                 ) else Box(Modifier.widthIn(max = kind.previewW.dp).fillMaxWidth().aspectRatio(kind.previewW / kind.previewH.toFloat()))
             }
 
+            // Battery savers stop the midnight change of the widget: say so where widgets are set up
+            var free by remember { mutableStateOf(people != null || com.polemarxos.eortologio.store.Background.batteryFree(context)) }
+            androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+                if (people == null) free = com.polemarxos.eortologio.store.Background.batteryFree(context)
+                onPauseOrDispose { }
+            }
+            if (!free) Section("Για να αλλάζει η μέρα στην ώρα της") {
+                Text("Το κινητό περιορίζει την εφαρμογή στο παρασκήνιο, οπότε το widget μπορεί να αργεί να αλλάξει μέρα." +
+                    if (com.polemarxos.eortologio.store.Background.isXiaomi) " Στο Xiaomi άνοιξε και την «Αυτόματη εκκίνηση»." else "",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                    androidx.compose.material3.OutlinedButton(onClick = { com.polemarxos.eortologio.store.Background.askBattery(context) }) { Text("Μπαταρία") }
+                    if (com.polemarxos.eortologio.store.Background.isXiaomi)
+                        androidx.compose.material3.OutlinedButton(onClick = { com.polemarxos.eortologio.store.Background.openAutostart(context) }) { Text("Αυτόματη εκκίνηση") }
+                }
+            }
+
             Section("Εμφάνιση") {
                 Text("Χρώμα φόντου", style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),

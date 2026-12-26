@@ -179,4 +179,7 @@ class Screens {
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("$layoutDir/light-widgetconfig.png")
     }
+
+    @Config(qualifiers = "w320dp-h1600dp-xhdpi")
+    @Test fun z_tallSettings() { shootOnce("$layoutDir/tall-settings.png", false, 1.3f) { it.showSettings = true } }
 }
